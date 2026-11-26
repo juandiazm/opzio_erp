@@ -654,11 +654,11 @@ trait siigo_new_trait
 		,$phone
 		,$address
 		,$IVAMandatory
-	){
-		try{
-			if(!$this->hasSiigoToken()){
-				$this->SiggoNewGetTokken();
-			}
+		){
+			try{
+				if(!$this->hasSiigoToken()){
+					$this->SiggoNewGetTokken();
+				}
 			$headers = [
 				'Authorization' => 'Bearer '.$this->getSiigoToken(),
 				'Accept' => 'application/json',
@@ -844,6 +844,18 @@ trait siigo_new_trait
 		,$attemps = 1
 	){
 		try{
+			$invoiceObservations = trim((string) $observations);
+			if($invoiceObservations !== ''){
+				$invoiceObservations .= ' ';
+			}
+			$invoiceObservations .= 'Registro automático API opzio.co';
+			if(mb_strlen($invoiceObservations, 'UTF-8') > 4000){
+				return [
+					'status' => 0,
+					'message' => 'La descripción general de la factura supera el límite de 4.000 caracteres de Siigo.',
+					'data' => []
+				];
+			}
 			if(!$this->hasSiigoToken()){
 				$this->SiggoNewGetTokken();
 			}
@@ -873,7 +885,7 @@ trait siigo_new_trait
 				"branch_office" =>  $branch_office,
 			];
 			$SendData["seller"] = $this->SiggoUserID;
-			$SendData["observations"]= $observations.' Registro automático API opzio.co';
+			$SendData["observations"]= $invoiceObservations;
 			if($purchase_order != null && $purchase_order != ''){
 				//get last 20 characters
 				$purchase_order = substr($purchase_order, -20);

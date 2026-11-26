@@ -1081,6 +1081,14 @@ trait incomes_trait
             }
         }
 
+        $invoiceObservations = SanitizedHtml::plainText($income->getAttribute('description_html') ?? '');
+        if ($invoiceObservations === '') {
+            $invoiceObservations = trim((string) ($income->getAttribute('description') ?? ''));
+        }
+        if ($invoiceObservations === '') {
+            $invoiceObservations = 'Factura generada automáticamente';
+        }
+
         $licenses = $this->Income_GetIncomeLicenses($income->id)['data'];
         $items = [];
         foreach ($licenses as $license) {
@@ -1129,13 +1137,7 @@ trait incomes_trait
                     "type" => "IVA"
                 ];
             }
-            $description = SanitizedHtml::plainText($income->getAttribute('description_html') ?? '');
-            if ($description === '') {
-                $description = trim((string) ($income->getAttribute('description') ?? ''));
-            }
-            if ($description === '') {
-                $description = SanitizedHtml::plainText($license->getAttribute('description_html') ?? '');
-            }
+            $description = SanitizedHtml::plainText($license->getAttribute('description_html') ?? '');
             if ($description === '') {
                 $description = trim((string) ($license->getAttribute('description') ?? ''));
             }
@@ -1205,7 +1207,7 @@ trait incomes_trait
             0,
             $items,
             $payments,
-            "Factura generada automáticamente",
+            $invoiceObservations,
             (string) $income->unique_id
         );
         if ($siigoResponse['status'] == 1) {
