@@ -39,6 +39,11 @@ function changeTab(){
 $(document).on('click', '#nav-tab .nav-link', changeTab);
 $(document).on('change', '#db-pagination-per-page', list.changePageSize);
 $(document).on('click', '.income-sort-button', function(){ list.toggleIncomeSort($(this).attr('data-sort-by')); });
+$(document).on('change', '#income-mobile-sort-field', function(){
+    const sortBy = $(this).val();
+    if(sortBy !== incomeState.sortBy) list.toggleIncomeSort(sortBy);
+});
+$(document).on('click', '#income-mobile-sort-direction', function(){ list.toggleIncomeSort(incomeState.sortBy); });
 $(document).on('click', '#income-state-filter-select-all', function(){
     $('.income-state-filter').prop('checked', true);
     list.updateStateFilterSummary();

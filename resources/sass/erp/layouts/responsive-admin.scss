@@ -1,0 +1,262 @@
+@import '../../variables';
+
+#erp-app-content .table-responsive {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+@media screen and (max-width: 768px) {
+    #erp-app-content .erp-data-table {
+        display: block;
+        min-width: 0 !important;
+        overflow: visible;
+        table-layout: auto;
+        width: 100% !important;
+    }
+
+    #erp-app-content .erp-data-table > thead {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        clip-path: inset(50%) !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    #erp-app-content .erp-data-table > tbody {
+        display: grid;
+        width: 100%;
+        gap: 0.7rem;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid rgba($primary, 0.14);
+        border-radius: 0.75rem;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr[hidden] {
+        display: none !important;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td {
+        display: flex !important;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 0.62rem 0.72rem !important;
+        overflow-wrap: anywhere;
+        border: 0 !important;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+        background: transparent !important;
+        text-align: left !important;
+        white-space: normal !important;
+        vertical-align: top;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td::before {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: $text-gray;
+        content: attr(data-label);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1.2;
+        text-transform: uppercase;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td:first-child {
+        grid-column: 1 / -1;
+        min-height: 3.5rem;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td:first-child::before,
+    #erp-app-content .erp-data-table > tbody > tr > td:not([data-label])::before,
+    #erp-app-content .erp-data-table > tbody > tr > td[data-label='']::before {
+        display: none;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td[colspan] {
+        grid-column: 1 / -1;
+        min-height: 4rem;
+        align-items: center;
+        text-align: center !important;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td[class*='columns-total'],
+    #erp-app-content .erp-data-table > tbody > tr > td[class*='columns-amount'],
+    #erp-app-content .erp-data-table > tbody > tr > td[class*='columns-value'],
+    #erp-app-content .erp-data-table > tbody > tr > td[class*='pipeline-amount'] {
+        color: $primary;
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-identity {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-total {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-state {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-bill {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-aging {
+        grid-column: 1;
+        grid-row: 4;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-payment-date {
+        grid-column: 2;
+        grid-row: 4;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-cycle {
+        grid-column: 1 / -1;
+        grid-row: 5;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-created-at {
+        grid-column: 1 / -1;
+        grid-row: 6;
+        color: $text-gray;
+        font-size: 0.76rem;
+    }
+
+    #erp-app-content #income-list-table > tbody > tr > td.columns-actions {
+        grid-column: 1 / -1;
+        grid-row: 7;
+    }
+
+    #erp-app-content .erp-data-table .erp-identity-cell {
+        min-width: 0 !important;
+    }
+
+    #erp-app-content .erp-data-table .erp-identity {
+        width: 100%;
+    }
+
+    #erp-app-content .erp-data-table .erp-identity-name {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+        white-space: normal;
+    }
+
+    #erp-app-content .erp-data-table .erp-identity-meta {
+        flex-wrap: wrap;
+    }
+
+    #erp-app-content .erp-data-table .erp-association-stack {
+        min-width: 0 !important;
+    }
+
+    #erp-app-content .erp-data-table .erp-status {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td.columns-actions,
+    #erp-app-content .erp-data-table > tbody > tr > td.contract-actions-column,
+    #erp-app-content .erp-data-table > tbody > tr > td.tenders-pipeline-actions-cell,
+    #erp-app-content .erp-data-table > tbody > tr > td[data-label='Acciones'] {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.3rem;
+        padding: 0.4rem 0.55rem !important;
+        border-bottom: 0 !important;
+        border-top: 1px solid rgba(15, 23, 42, 0.07) !important;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td.columns-actions::before,
+    #erp-app-content .erp-data-table > tbody > tr > td.contract-actions-column::before,
+    #erp-app-content .erp-data-table > tbody > tr > td.tenders-pipeline-actions-cell::before,
+    #erp-app-content .erp-data-table > tbody > tr > td[data-label='Acciones']::before {
+        margin: 0 auto 0 0;
+    }
+
+    #erp-app-content .erp-data-table .action-cell i,
+    #erp-app-content .erp-data-table .action-cell a,
+    #erp-app-content .erp-data-table .action-cell button,
+    #erp-app-content .erp-data-table .contract-actions-column i,
+    #erp-app-content .erp-data-table .contract-actions-column a,
+    #erp-app-content .erp-data-table .tenders-pipeline-actions-cell button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+        margin: 0 !important;
+        padding: 0.35rem;
+        border-radius: 0.5rem;
+    }
+
+    #erp-app-content .erp-data-table .tenders-pipeline-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.3rem;
+    }
+
+    #erp-app-content .erp-data-table > tbody > tr > td p {
+        max-width: 100%;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    #erp-app-content .pagination {
+        flex-wrap: wrap;
+        justify-content: center !important;
+        gap: 0.2rem;
+        margin-top: 0.65rem;
+    }
+
+    #erp-app-content .pagination .page-link {
+        display: inline-flex;
+        min-width: 2.25rem;
+        min-height: 2.25rem;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #erp-app-content .pagination select {
+        max-width: 5rem;
+    }
+
+    #erp-app-content .form-control,
+    #erp-app-content .form-select {
+        min-width: 0;
+        max-width: 100%;
+    }
+}

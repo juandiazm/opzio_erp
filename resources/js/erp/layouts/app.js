@@ -1,5 +1,6 @@
 import './sidebar.js';
 import './header.js';
+import './responsive-tables.js';
 import { updateRecordQueryParameter } from './record-url.js';
 
 const tabQueryParameter = 'tab';

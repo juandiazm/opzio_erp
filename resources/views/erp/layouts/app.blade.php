@@ -8,6 +8,7 @@
 @vite('resources/sass/erp/layouts/sidebar.scss')
 @vite('resources/sass/erp/layouts/header.scss')
 @yield('erp-app-header')
+@vite('resources/sass/erp/layouts/responsive-admin.scss')
 @endsection
 @section('app-content')
 <div id="erp-app-container">

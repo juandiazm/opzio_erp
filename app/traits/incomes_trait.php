@@ -1129,9 +1129,24 @@ trait incomes_trait
                     "type" => "IVA"
                 ];
             }
-            $description = $license->description;
-            if($description == null || $description == ''){
-                $description = $license->license_name;
+            $description = SanitizedHtml::plainText($income->getAttribute('description_html') ?? '');
+            if ($description === '') {
+                $description = trim((string) ($income->getAttribute('description') ?? ''));
+            }
+            if ($description === '') {
+                $description = SanitizedHtml::plainText($license->getAttribute('description_html') ?? '');
+            }
+            if ($description === '') {
+                $description = trim((string) ($license->getAttribute('description') ?? ''));
+            }
+            if ($description === '') {
+                $description = trim((string) ($license->license_name ?? ''));
+            }
+            $service_name = trim((string) ($license->service_name ?? ''));
+            if ($service_name !== '') {
+                $description = $description !== ''
+                    ? $service_name . ' - ' . $description
+                    : $service_name;
             }
             $items[] = [
                 "code" => $service_code, // Default product code for services

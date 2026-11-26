@@ -243,6 +243,36 @@ $income-invoiced: #6D28D9;
     margin-left: auto;
 }
 
+#nav-list .income-mobile-sort{
+    display: none;
+}
+
+#nav-list .income-invoice-action{
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 0.35rem;
+    color: inherit;
+    display: inline-flex;
+    font: inherit;
+    gap: 0.35rem;
+    justify-content: center;
+    padding: 0.2rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+#nav-list .income-invoice-action:hover,
+#nav-list .income-invoice-action:focus-visible{
+    color: $primary;
+    outline: 2px solid rgba($primary, 0.35);
+    outline-offset: 2px;
+}
+
+#nav-list .income-invoice-action-label{
+    display: none;
+}
+
 @media screen and (min-width: 768px) {
     #nav-list{
         #search-list-container{
@@ -303,6 +333,76 @@ $income-invoiced: #6D28D9;
                 .searchable-dropdown{ min-width: 0; width: 100%; }
             }
         }
+        .income-mobile-sort{
+            align-items: end;
+            display: grid;
+            gap: 0.35rem 0.5rem;
+            grid-template-columns: minmax(0, 1fr) auto;
+            margin: 0.65rem 0.35rem 0;
+            text-align: left;
+
+            .income-mobile-sort-field{
+                display: grid;
+                gap: 0.25rem;
+                min-width: 0;
+                margin: 0;
+                color: $primary;
+                font-size: 0.68rem;
+                font-weight: 700;
+                text-transform: uppercase;
+            }
+
+            .form-select{
+                min-height: 40px;
+                width: 100%;
+                color: $text-black;
+                font-size: 0.84rem;
+                font-weight: 400;
+                text-transform: none;
+            }
+
+            .income-mobile-sort-direction{
+                min-height: 40px;
+                padding: 0.45rem 0.6rem;
+                border: 1px solid #dce4e8;
+                border-radius: 0.5rem;
+                background: #fff;
+                color: $primary;
+                font-size: 0.75rem;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+        }
+
+        .income-invoice-action-label{
+            display: inline;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .income-invoice-action{
+            min-height: 36px;
+            padding: 0.3rem 0.45rem;
+            border: 1px solid rgba($primary, 0.18);
+            background: rgba($primary, 0.04);
+        }
+
+        .income-invoice-action-create{
+            border-color: rgba($success, 0.3);
+            background: rgba($success, 0.06);
+        }
+
+        .income-invoice-action-pending,
+        .income-invoice-action-incomplete{
+            white-space: normal;
+        }
+
+        .erp-bill-meta{
+            align-items: flex-start;
+            flex-direction: column;
+            white-space: normal;
+        }
+
         .fa-bars-progress{ display: none; }
         tr.deleted{ td:nth-last-child(2){ opacity: 1 !important; } }
         .active-state{ margin: 0 5px; padding: 0 10px; font-size: .9em; border-radius: 13px; width: 100%; }

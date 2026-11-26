@@ -17,13 +17,13 @@ function renderIncomeState(income){
 }
 
 function renderSiigoAction(income, client){
-    if(income.siigo_invoice_url) return '<a href="'+income.siigo_invoice_url+'" target="_blank" title="Ver factura electrónica"><i class="fa-solid fa-file-invoice text-primary"></i></a>';
-    if(Number(income.state) < 2) return '<span class="text-muted" title="La factura estará disponible cuando el ingreso sea aprobado"><i class="fa-solid fa-clock"></i></span>';
+    if(income.siigo_invoice_url) return '<a class="income-invoice-action income-invoice-action-view" href="'+income.siigo_invoice_url+'" target="_blank" rel="noopener noreferrer" title="Ver factura electrónica" aria-label="Ver factura electrónica"><i class="fa-solid fa-file-invoice text-primary" aria-hidden="true"></i><span class="income-invoice-action-label">Ver factura</span></a>';
+    if(Number(income.state) < 2) return '<span class="income-invoice-action income-invoice-action-pending text-muted" title="La factura estará disponible cuando el ingreso sea aprobado" aria-label="La factura estará disponible cuando el ingreso sea aprobado"><i class="fa-solid fa-clock" aria-hidden="true"></i><span class="income-invoice-action-label">Al aprobar</span></span>';
     if(!client || !client.siigo_ready){
         const missing = client && client.siigo_missing_fields ? client.siigo_missing_fields.join(', ') : 'datos del cliente';
-        return '<span class="text-warning" title="Completa: '+missing+'"><i class="fa-solid fa-user-clock"></i></span>';
+        return '<span class="income-invoice-action income-invoice-action-incomplete text-warning" title="Completa: '+missing+'" aria-label="Completa los datos de facturación del cliente"><i class="fa-solid fa-user-clock" aria-hidden="true"></i><span class="income-invoice-action-label">Completar datos</span></span>';
     }
-    return '<a href="javascript:void(0)" onclick="window.createSiigoInvoice('+income.id+')" title="Crear factura electrónica"><i class="fa-solid fa-file-circle-plus text-success"></i></a>';
+    return '<button type="button" class="income-invoice-action income-invoice-action-create" onclick="window.createSiigoInvoice('+income.id+')" title="Crear factura electrónica" aria-label="Crear factura electrónica"><i class="fa-solid fa-file-circle-plus text-success" aria-hidden="true"></i><span class="income-invoice-action-label">Crear factura</span></button>';
 }
 
 function renderIncomeAging(income){
@@ -65,6 +65,13 @@ export function updateSortHeaders(){
             'Ordenar por '+label+(isActive ? ' ('+(direction === 'asc' ? 'ascendente' : 'descendente')+')' : '')
         );
     });
+
+    const isAscending = incomeState.sortDirection === 'asc';
+    $('#income-mobile-sort-field').val(incomeState.sortBy);
+    $('#income-mobile-sort-direction')
+        .attr('aria-label', 'Cambiar a orden '+(isAscending ? 'descendente' : 'ascendente'))
+        .find('.income-mobile-sort-direction-label')
+        .text(isAscending ? 'Ascendente' : 'Descendente');
 }
 
 export function updateStateFilterSummary(){

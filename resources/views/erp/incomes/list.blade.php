@@ -81,6 +81,24 @@
                     <option value="due_soon">Por vencer (7 días)</option>
                 </select>
             </div>
+            <div class="income-mobile-sort" role="group" aria-label="Ordenar ingresos">
+                <label class="income-mobile-sort-field" for="income-mobile-sort-field">
+                    <span>Ordenar por</span>
+                    <select class="form-select" id="income-mobile-sort-field">
+                        <option value="client_name">Ingreso</option>
+                        <option value="cutoff_date">Fecha de corte</option>
+                        <option value="total">Valor</option>
+                        <option value="bill_name">Factura</option>
+                        <option value="payment_date">Fecha de pago</option>
+                        <option value="aging">Mora / corte</option>
+                        <option value="created_at">Fecha de creación</option>
+                        <option value="state">Estado</option>
+                    </select>
+                </label>
+                <button class="income-mobile-sort-direction" id="income-mobile-sort-direction" type="button" aria-label="Cambiar a orden ascendente" title="Cambiar dirección">
+                    <span class="income-mobile-sort-direction-label">Descendente</span>
+                </button>
+            </div>
         </div>
         <table id="income-list-table" class="table table-hover table-sm align-middle w-100 erp-data-table">
             <thead id="income-list-table-header">

@@ -1088,7 +1088,7 @@
     "isEntry": true
   },
   "resources/js/erp/incomes/incomes.js": {
-    "file": "assets/incomes-C_-EPWhz.js",
+    "file": "assets/incomes-DmgQDc25.js",
     "name": "incomes",
     "src": "resources/js/erp/incomes/incomes.js",
     "isEntry": true,
@@ -1213,7 +1213,7 @@
     "isEntry": true
   },
   "resources/js/erp/layouts/app.js": {
-    "file": "assets/app-ugqGKuZ5.js",
+    "file": "assets/app-DLMpCeHg.js",
     "name": "app",
     "src": "resources/js/erp/layouts/app.js",
     "isEntry": true,
@@ -1419,7 +1419,7 @@
     "isEntry": true
   },
   "resources/js/erp/outcomes/outcomes.js": {
-    "file": "assets/outcomes-CZdJ7sWC.js",
+    "file": "assets/outcomes-C3vv8yCu.js",
     "name": "outcomes",
     "src": "resources/js/erp/outcomes/outcomes.js",
     "isEntry": true,
@@ -1887,7 +1887,7 @@
     "isEntry": true
   },
   "resources/sass/erp/incomes/incomes.scss": {
-    "file": "assets/incomes-BE5IBZyE.css",
+    "file": "assets/incomes-DQ7MnJDp.css",
     "src": "resources/sass/erp/incomes/incomes.scss",
     "isEntry": true
   },
@@ -1904,6 +1904,11 @@
   "resources/sass/erp/layouts/header.scss": {
     "file": "assets/header-CGrP5Jv_.css",
     "src": "resources/sass/erp/layouts/header.scss",
+    "isEntry": true
+  },
+  "resources/sass/erp/layouts/responsive-admin.scss": {
+    "file": "assets/responsive-admin-BWsNYcEI.css",
+    "src": "resources/sass/erp/layouts/responsive-admin.scss",
     "isEntry": true
   },
   "resources/sass/erp/layouts/sidebar.scss": {
@@ -1937,7 +1942,7 @@
     "isEntry": true
   },
   "resources/sass/erp/outcomes/outcomes.scss": {
-    "file": "assets/outcomes-t0XtoAz2.css",
+    "file": "assets/outcomes-BYT1_b8C.css",
     "src": "resources/sass/erp/outcomes/outcomes.scss",
     "isEntry": true
   },

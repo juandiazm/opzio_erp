@@ -350,6 +350,7 @@ export default defineConfig({
     'resources/sass/erp/layouts/app.scss',
     'resources/sass/erp/layouts/header.scss',
     'resources/sass/erp/layouts/sidebar.scss',
+    'resources/sass/erp/layouts/responsive-admin.scss',
     'resources/sass/erp/licenses/licenses.scss',
     'resources/sass/erp/login/login.scss',
     'resources/sass/erp/my_profile/my_profile.scss',
