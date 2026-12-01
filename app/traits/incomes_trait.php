@@ -1414,10 +1414,15 @@ trait incomes_trait
             ->get();
 
         foreach ($fullyPaidIncomes as $income) {
+            $paidAmount = $income->bill_final_value;
             $entries->push([
                 'income' => $income,
                 'payment_date' => Carbon::parse($income->payment_date),
-                'amount' => (float) $income->total,
+                'amount' => (float) (
+                    $paidAmount !== null && $paidAmount !== ''
+                        ? $paidAmount
+                        : $income->total
+                ),
             ]);
         }
 
