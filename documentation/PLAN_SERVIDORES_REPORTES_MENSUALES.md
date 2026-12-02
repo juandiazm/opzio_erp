@@ -47,3 +47,5 @@ php artisan servers:send-monthly-report --date=2026-08 --project=36 --force
 Cada correo mensual se programa con una hora aleatoria entre las 07:00 y las 12:00 del día en que se ejecuta el comando. En la ejecución automática ese día es el primero del mes; el worker de correos lo entrega cuando alcanza su `send_at`.
 
 El `--dry-run` calcula los proyectos y destinatarios sin generar PDF ni crear correos. El comando normal es idempotente para el mismo proyecto y período.
+
+La generación del PDF del reporte mensual usa límites de 300 segundos para el proceso y el protocolo de Chromium. Se pueden ajustar con `PDF_SERVERS_TIMEOUT` y `PDF_SERVERS_PROTOCOL_TIMEOUT`; estos límites no modifican los de los demás PDFs.

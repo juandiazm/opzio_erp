@@ -201,6 +201,49 @@ class servers_monthly_report_test extends TestCase
         $this->assertLessThan(30000, strlen($header));
     }
 
+    public function test_monthly_report_pdf_uses_server_specific_timeouts()
+    {
+        $from = now()->startOfMonth()->subMonth()->startOfMonth();
+        $report = app(server_monthly_report_service::class)->build(
+            $this->project,
+            $from,
+            $from->copy()->endOfMonth()
+        );
+        config([
+            'services.pdf.timeout' => 180,
+            'services.pdf.protocol_timeout' => 180,
+            'services.pdf.servers_timeout' => 300,
+            'services.pdf.servers_protocol_timeout' => 300,
+        ]);
+
+        $browsershot = \Mockery::mock(\Spatie\Browsershot\Browsershot::class);
+        foreach ([
+            'format',
+            'landscape',
+            'showBackground',
+            'newHeadless',
+            'writeOptionsToFile',
+            'setOption',
+            'showBrowserHeaderAndFooter',
+            'headerHtml',
+            'footerHtml',
+        ] as $method) {
+            $browsershot->shouldReceive($method)->andReturnSelf();
+        }
+        $browsershot->shouldReceive('timeout')->once()->with(300)->andReturnSelf();
+        $browsershot->shouldReceive('protocolTimeout')->once()->with(300)->andReturnSelf();
+        $browsershot->shouldReceive('pdf')->once()->andReturn('%PDF-test');
+
+        $factory = \Mockery::mock(\App\Services\Pdf\BrowsershotFactory::class);
+        $factory->shouldReceive('fromHtml')->once()->andReturn($browsershot);
+        $this->app->instance(\App\Services\Pdf\BrowsershotFactory::class, $factory);
+
+        $pdf = app(\App\Console\Commands\send_servers_monthly_report::class)
+            ->PDF_GenerarPDF('pdf.servers.monthly_report', ['report' => $report]);
+
+        $this->assertSame('%PDF-test', $pdf);
+    }
+
     public function test_monthly_report_dry_run_is_idempotent_safe_and_targets_active_projects()
     {
         $exitCode = Artisan::call('servers:send-monthly-report', [

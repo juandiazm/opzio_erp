@@ -14,12 +14,16 @@ class BrowsershotPdfSmokeTest extends Command
 
     public function handle(BrowsershotFactory $browsershotFactory): int
     {
+        $processTimeout = max(30, (int) config('services.pdf.servers_timeout', 300));
+        $protocolTimeout = max(30, (int) config('services.pdf.servers_protocol_timeout', 300));
+
         $pdf = $browsershotFactory
             ->fromHtml('<!doctype html><html><body><h1>Browsershot smoke test</h1></body></html>')
             ->format('A4')
             ->showBackground()
             ->newHeadless()
-            ->timeout(60)
+            ->timeout($processTimeout)
+            ->protocolTimeout($protocolTimeout)
             ->pdf();
 
         if (! str_starts_with($pdf, '%PDF-')) {

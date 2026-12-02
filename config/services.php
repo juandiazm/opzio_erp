@@ -131,6 +131,8 @@ return [
         'protocol_timeout' => (int) env('PDF_PROTOCOL_TIMEOUT', 180),
         'jira_timeout' => (int) env('PDF_JIRA_TIMEOUT', 300),
         'jira_protocol_timeout' => (int) env('PDF_JIRA_PROTOCOL_TIMEOUT', 300),
+        'servers_timeout' => (int) env('PDF_SERVERS_TIMEOUT', 300),
+        'servers_protocol_timeout' => (int) env('PDF_SERVERS_PROTOCOL_TIMEOUT', 300),
         'chrome_path' => env(
             'PDF_CHROME_PATH',
             PHP_OS_FAMILY === 'Windows' ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : null

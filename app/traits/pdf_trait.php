@@ -10,8 +10,11 @@ trait pdf_trait
         $html = \View::make($view, compact('Data'))->render();
         $html = $this->PDF_InlineLocalAssets($html);
         $isJiraReport = $view === 'pdf.jira_report';
-        $processTimeout = (int) config('services.pdf.'.($isJiraReport ? 'jira_timeout' : 'timeout'), $isJiraReport ? 300 : 180);
-        $protocolTimeout = (int) config('services.pdf.'.($isJiraReport ? 'jira_protocol_timeout' : 'protocol_timeout'), $isJiraReport ? 300 : 180);
+        $isServersMonthlyReport = $view === 'pdf.servers.monthly_report';
+        $timeoutPrefix = $isJiraReport ? 'jira_' : ($isServersMonthlyReport ? 'servers_' : '');
+        $timeoutDefault = ($isJiraReport || $isServersMonthlyReport) ? 300 : 180;
+        $processTimeout = (int) config('services.pdf.'.$timeoutPrefix.'timeout', $timeoutDefault);
+        $protocolTimeout = (int) config('services.pdf.'.$timeoutPrefix.'protocol_timeout', $timeoutDefault);
 
         $browsershot = app(BrowsershotFactory::class)->fromHtml($html)
             ->format('A4')
@@ -37,12 +40,12 @@ trait pdf_trait
                 ->footerHtml($this->PDF_JiraReportFooterHtml());
         }
 
-            if ($view === 'pdf.servers.monthly_report') {
-                $browsershot
-                    ->showBrowserHeaderAndFooter()
-                    ->headerHtml($this->PDF_ServersMonthlyHeaderHtml($Data))
-                    ->footerHtml($this->PDF_ServersMonthlyFooterHtml());
-            }
+        if ($isServersMonthlyReport) {
+            $browsershot
+                ->showBrowserHeaderAndFooter()
+                ->headerHtml($this->PDF_ServersMonthlyHeaderHtml($Data))
+                ->footerHtml($this->PDF_ServersMonthlyFooterHtml());
+        }
 
         return $browsershot->pdf();
     }
