@@ -31,4 +31,9 @@ class income_goal extends Model
     {
         return $this->created_at ? Carbon::parse($this->created_at)->format('Y-m-d H:i') : '';
     }
+
+    public function results()
+    {
+        return $this->hasMany(income_goal_result::class, 'income_goal_id');
+    }
 }

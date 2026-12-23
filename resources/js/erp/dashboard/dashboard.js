@@ -11,6 +11,7 @@ function schedule(callback){
 }
 
 $(document).on('change', '#income-outcome-month-input', function(){ schedule(indicators.getIncomeOutcomeValuesByMonth); });
+$(document).on('change', '#income-goals-month', function(){ schedule(goals.getIncomeGoalsProgress); });
 $(document).on('change', '.income-outcome-by-month-input', function(){ schedule(charts.getIncomesOutcomesByMonthRange); });
 $(document).on('change', '.sales-by-month-input', function(){ schedule(charts.getIncomesOutcomesByMonthRange); });
 $(document).on('click', '.due-clients-row', tables.goToLicense);

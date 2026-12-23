@@ -9,6 +9,7 @@ use App\traits\outcomes_trait;
 use App\traits\clients_trait;
 use App\traits\licenses_trait;
 use App\Models\income_goal;
+use App\Models\income_goal_result;
 use Carbon\Carbon;
 
 class dashboard_controller extends Controller
@@ -42,6 +43,10 @@ class dashboard_controller extends Controller
     }
     public function get_income_goal_progress(Request $request)
     {
+        if ($request->filled('month')) {
+            return $this->get_income_goal_results_for_month($request);
+        }
+
         try {
             $referenceDate = Carbon::today();
             $goals = income_goal::query()
@@ -105,6 +110,69 @@ class dashboard_controller extends Controller
             ];
         }
     }
+
+    private function get_income_goal_results_for_month(Request $request)
+    {
+        $validated = $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+        ]);
+        $month = Carbon::createFromFormat('Y-m-d', $validated['month'].'-01')->startOfMonth();
+        $monthEnd = $month->copy()->endOfMonth();
+
+        try {
+            $results = income_goal_result::query()
+                ->whereBetween('period_end_date', [$month->format('Y-m-d'), $monthEnd->format('Y-m-d')])
+                ->orderBy('period_end_date', 'asc')
+                ->orderBy('income_goal_id', 'asc')
+                ->get();
+
+            $goals = $results->map(function ($result) {
+                $targetAmount = (float) $result->target_amount;
+                $actualAmount = (float) $result->actual_amount;
+                $completionPercentage = $targetAmount > 0
+                    ? round(($actualAmount / $targetAmount) * 100, 2)
+                    : 0;
+                $remainingAmount = max($targetAmount - $actualAmount, 0);
+
+                return [
+                    'id' => $result->income_goal_id,
+                    'result_id' => $result->id,
+                    'target_amount' => $targetAmount,
+                    'target_amount_string' => number_format($targetAmount, 0, ',', '.'),
+                    'frequency_months' => (int) $result->frequency_months,
+                    'frequency_label' => $this->get_income_goal_frequency_label($result->frequency_months),
+                    'comparison_start_date' => $result->period_start_date->format('Y-m-d'),
+                    'comparison_end_date' => $result->period_end_date->format('Y-m-d'),
+                    'actual_amount' => $actualAmount,
+                    'actual_amount_string' => number_format($actualAmount, 0, ',', '.'),
+                    'remaining_amount' => $remainingAmount,
+                    'remaining_amount_string' => number_format($remainingAmount, 0, ',', '.'),
+                    'completion_percentage' => $completionPercentage,
+                    'completion_percentage_string' => number_format($completionPercentage, 2, ',', '.').'%',
+                    'progress_percentage' => min(max($completionPercentage, 0), 100),
+                    'status' => 'finished',
+                    'status_label' => 'Cerrada',
+                ];
+            })->values();
+
+            return [
+                'status' => 1,
+                'data' => [
+                    'reference_date' => $monthEnd->format('Y-m-d'),
+                    'month' => $month->format('Y-m'),
+                    'goals' => $goals,
+                ],
+            ];
+        } catch (\Exception $e) {
+            info('Dashboard_GetIncomeGoalResults error: '.$e->getMessage());
+
+            return [
+                'status' => 0,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
     public function get_incomes_by_recurrence_range(Request $request)
     {
         return $this->Income_StatisticGetIncomesByRecurrenceRange($request->date_from, $request->date_to);

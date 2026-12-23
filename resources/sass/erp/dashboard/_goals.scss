@@ -37,6 +37,25 @@
             font-size: 11px;
         }
 
+        .income-goals-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .income-goals-header-actions label {
+            color: #888891;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .income-goals-month-input {
+            width: 148px;
+            min-width: 138px;
+            padding: 5px 8px;
+            font-size: 11px;
+        }
+
         .income-goals-count {
             flex: 0 0 auto;
             padding: 6px 10px;
@@ -219,7 +238,8 @@
         }
 
         .income-goals-header {
-            align-items: center;
+            align-items: flex-start;
+            flex-direction: column;
             margin-bottom: 14px;
 
             .segment-title {
@@ -233,6 +253,23 @@
             .income-goals-count {
                 padding: 5px 8px;
                 font-size: 10px;
+            }
+
+            .income-goals-header-actions {
+                width: 100%;
+                justify-content: space-between;
+                gap: 6px;
+            }
+
+            .income-goals-header-actions label {
+                font-size: 9px;
+            }
+
+            .income-goals-month-input {
+                width: auto;
+                min-width: 0;
+                flex: 1 1 115px;
+                max-width: 150px;
             }
         }
 

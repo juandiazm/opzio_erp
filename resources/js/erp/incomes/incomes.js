@@ -12,9 +12,11 @@ import { goToIncomesTraceability } from './shared.js';
 import { initRichTextEditors, initializeRichTextEvents } from './rich-text.js';
 import { getUpdateRecordId, setUpdateRecordId } from '../layouts/record-url.js';
 
-function changeTab(){
-    incomeState.currentTab = $('#nav-tab .active').attr('id');
-    incomeState.currentContainer = $($('#nav-tab .active').attr('data-bs-target'));
+function changeTab(event){
+    const selectedTab = $(event.target).closest('#nav-tab .nav-link');
+    if(!selectedTab.length) return;
+    incomeState.currentTab = selectedTab.attr('id');
+    incomeState.currentContainer = $(selectedTab.attr('data-bs-target'));
     incomeState.currentLicencesList = [];
     if(incomeState.currentTab != 'nav-update-tab') $('#nav-update-tab').addClass('d-none');
     if(incomeState.tabsView[incomeState.currentTab] == false && incomeState.currentTab == 'nav-list-tab'){

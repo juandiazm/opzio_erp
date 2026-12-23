@@ -38,18 +38,31 @@ function getRemainingLabel(goal){
 }
 
 export function getIncomeGoalsProgress(){
+    const month = $('#income-goals-month').val();
+    $('.income-goals-segment .loading-icon').remove();
     $('.income-goals-segment .income-goals-header').append('<i class="loading-icon fa-duotone fa-spinner-third fa-spin"></i>');
-    PostMethodFunction('/admin/dashboard/get-income-goal-progress', {}, null, showIncomeGoalsProgress, showIncomeGoalsError);
+    if(!month){
+        showIncomeGoalsError();
+        return;
+    }
+    $('#income-goals-month').prop('disabled', true);
+    PostMethodFunction('/admin/dashboard/get-income-goal-progress', {month: month}, null, function(response){
+        $('#income-goals-month').prop('disabled', false);
+        showIncomeGoalsProgress(response);
+    }, function(){
+        $('#income-goals-month').prop('disabled', false);
+        showIncomeGoalsError();
+    });
 }
 
 function showIncomeGoalsProgress(response){
     dashboardState.incomeGoals = response.data && Array.isArray(response.data.goals) ? response.data.goals : [];
     const goals = dashboardState.incomeGoals;
-    $('.income-goals-count').text(goals.length+' '+(goals.length === 1 ? 'meta activa' : 'metas activas'));
+    $('.income-goals-count').text(goals.length+' '+(goals.length === 1 ? 'meta cerrada' : 'metas cerradas'));
     $('.income-goals-segment .loading-icon').remove();
 
     if(goals.length === 0){
-        $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-bullseye-arrow" aria-hidden="true"></i><span>No hay metas activas</span></div>');
+        $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-bullseye-arrow" aria-hidden="true"></i><span>No hay metas con cierre en el mes seleccionado</span></div>');
         return;
     }
 
@@ -88,6 +101,7 @@ function showIncomeGoalsProgress(response){
 function showIncomeGoalsError(){
     dashboardState.incomeGoals = [];
     $('.income-goals-segment .loading-icon').remove();
+    $('#income-goals-month').prop('disabled', false);
     $('.income-goals-count').text('Sin datos');
     $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-triangle-exclamation" aria-hidden="true"></i><span>No fue posible cargar las metas</span></div>');
 }

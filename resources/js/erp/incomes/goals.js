@@ -61,7 +61,10 @@ export function initializeGoalForm(){ setFormExpanded(false); }
 
 export function toggleForm(){ setFormExpanded($('#income-goal-toggle').attr('aria-expanded') !== 'true'); }
 
-export function getGoals(){ PostMethodFunction('/admin/incomes/goals/get', {}, null, renderGoals, null); }
+export function getGoals(){
+    $('#income-goals-table-body').html('<tr><td colspan="5" class="text-center">Cargando metas...</td></tr>');
+    PostMethodFunction('/admin/incomes/goals/get', {}, null, renderGoals, showGoalsError);
+}
 
 function renderGoals(response){
     incomeState.goals = response.data || response.goals || [];
@@ -80,6 +83,11 @@ function renderGoals(response){
         html += '</td></tr>';
     });
     $('#income-goals-table-body').html(html || '<tr><td colspan="5" class="text-center">No hay metas registradas</td></tr>');
+}
+
+function showGoalsError(){
+    incomeState.goals = [];
+    $('#income-goals-table-body').html('<tr><td colspan="5" class="text-center text-danger">No fue posible cargar las metas</td></tr>');
 }
 
 export function saveGoal(){

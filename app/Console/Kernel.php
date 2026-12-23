@@ -27,6 +27,10 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping(9);
         $schedule->command('command:create_month_incomes')->cron('0 8 * * *');
         $schedule->command('command:update_licenses_remaining_days')->cron('0 4 * * *');
+        $schedule->command('income-goals:record-compliance')
+            ->monthlyOn(1, '00:15')
+            ->timezone('America/Bogota')
+            ->withoutOverlapping(60);
         $schedule->command('contracts:process-recurrences')
             ->dailyAt('00:05')
             ->withoutOverlapping(30);
