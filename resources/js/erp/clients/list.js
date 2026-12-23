@@ -129,7 +129,7 @@ function showClientsPage(response, onLoaded, recordId){
             appendContent += '<td class="columns-phone text-center"><p>'+(value.phone==null?'':value.phone)+'</p></td>';
             appendContent += '<td class="columns-email text-left email-col" title="'+value.email+'"><p>'+value.email+'</p></td>';
             appendContent += '<td class="columns-license text-center"><p>'+value.licenses_count+'</p></td>';
-            appendContent += '<td class="columns-receivables text-start" data-label="Cartera">';
+            appendContent += '<td class="columns-receivables text-end" data-label="Cartera">';
                 appendContent += '<div class="client-receivables-summary">';
                     appendContent += '<span>Pendiente: <strong>'+formatCurrency(value.pending_income_total)+'</strong></span>';
                     appendContent += '<span class="client-receivables-overdue">Vencida: <strong>'+formatCurrency(value.overdue_income_total)+'</strong></span>';

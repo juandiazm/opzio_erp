@@ -6,9 +6,12 @@
     .client-receivables-summary {
         display: flex;
         flex-direction: column;
+        align-items: flex-end;
         gap: 3px;
+        width: 100%;
         color: $text-gray;
         font-size: 0.72rem;
+        text-align: right;
         white-space: nowrap;
     }
 
