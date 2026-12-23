@@ -366,6 +366,189 @@ class LicenseBillingCycleTest extends TestCase
         $this->assertSame('2026-10-28', $updatedLicense->next_billing_date);
     }
 
+    public function test_state_only_changes_within_quotation_pdf_do_not_regenerate_the_pdf(): void
+    {
+        $license = $this->createLicense(['value' => 100]);
+        $income = $this->createIncome($license, '2026-09-28', '2026-10-28', 0, 0, 100);
+        $this->createIncomeLicense($license, $income, '2026-09-28', 100);
+        $updater = new class {
+            use \App\traits\incomes_trait;
+
+            public $clientLookups = 0;
+            public $quotationPdfCalls = 0;
+
+            public function Client_GetClientById($clientId)
+            {
+                $this->clientLookups++;
+                return ['status' => 1, 'data' => null];
+            }
+
+            public function Income_CreateOrderQuotationPdf($income, $client)
+            {
+                $this->quotationPdfCalls++;
+                return ['status' => 1];
+            }
+        };
+
+        $response = $updater->Income_UpdateIncome(
+            $income->id,
+            1,
+            $income->client_id,
+            $income->client_identification,
+            $income->client_name,
+            $income->timely_payment,
+            $income->cutoff_date,
+            '',
+            null,
+            null,
+            [$this->incomeLicensePayload($license, 100)],
+            true
+        );
+
+        $this->assertSame(1, $response['status']);
+        $this->assertSame(0, $updater->clientLookups);
+        $this->assertSame(0, $updater->quotationPdfCalls);
+        $this->assertSame(1, (int) income::find($income->id)->state);
+    }
+
+    public function test_legacy_state_update_skips_pdf_regeneration_for_same_document_type(): void
+    {
+        $license = $this->createLicense(['value' => 100]);
+        $income = $this->createIncome($license, '2026-09-28', '2026-10-28', 0, 0, 100);
+        $updater = new class {
+            use \App\traits\incomes_trait;
+
+            public $quotationPdfCalls = 0;
+
+            public function Income_CreateOrderQuotationPdf($income, $client)
+            {
+                $this->quotationPdfCalls++;
+                return ['status' => 1];
+            }
+        };
+
+        $response = $updater->Income_UpdateIncomeState($income->id, 1);
+
+        $this->assertSame(1, $response['status']);
+        $this->assertSame(0, $updater->quotationPdfCalls);
+        $this->assertSame(1, (int) income::find($income->id)->state);
+    }
+
+    public function test_document_changes_still_regenerate_the_pdf_when_state_uses_same_template(): void
+    {
+        $license = $this->createLicense(['value' => 100]);
+        $income = $this->createIncome($license, '2026-09-28', '2026-10-28', 0, 0, 100);
+        $this->createIncomeLicense($license, $income, '2026-09-28', 100);
+        $updater = new class {
+            use \App\traits\incomes_trait;
+
+            public $quotationPdfCalls = 0;
+
+            public function Client_GetClientById($clientId)
+            {
+                return ['status' => 1, 'data' => null];
+            }
+
+            public function Income_CreateOrderQuotationPdf($income, $client)
+            {
+                $this->quotationPdfCalls++;
+                return ['status' => 1];
+            }
+        };
+
+        $response = $updater->Income_UpdateIncome(
+            $income->id,
+            1,
+            $income->client_id,
+            $income->client_identification,
+            $income->client_name,
+            $income->timely_payment,
+            $income->cutoff_date,
+            'Descripción actualizada',
+            null,
+            null,
+            [$this->incomeLicensePayload($license, 100)],
+            true
+        );
+
+        $this->assertSame(1, $response['status']);
+        $this->assertSame(1, $updater->quotationPdfCalls);
+    }
+
+    public function test_marking_an_income_paid_on_save_updates_payment_and_sends_opted_in_thanks_email(): void
+    {
+        $license = $this->createLicense(['value' => 100]);
+        $income = $this->createIncome($license, '2026-09-28', '2026-10-28', 2, 0, 100);
+        $this->createIncomeLicense($license, $income, '2026-09-28', 100);
+        $updater = new class {
+            use \App\traits\incomes_trait;
+
+            public $purchasePdfCalls = 0;
+            public $thanksEmailCalls = 0;
+
+            public function Income_CreateOrderPurchasePdf($income, $client)
+            {
+                $this->purchasePdfCalls++;
+                return ['status' => 1];
+            }
+
+            public function Income_SendClientPaymentThanksEmail($income)
+            {
+                $this->thanksEmailCalls++;
+                return ['status' => 1, 'message' => 'Email sent'];
+            }
+        };
+
+        $response = $updater->Income_UpdateIncome(
+            $income->id,
+            3,
+            $income->client_id,
+            $income->client_identification,
+            $income->client_name,
+            $income->timely_payment,
+            $income->cutoff_date,
+            '',
+            'FACT-100',
+            '100',
+            [$this->incomeLicensePayload($license, 100)],
+            true,
+            null,
+            true,
+            'Pago manual de prueba'
+        );
+
+        $updatedIncome = income::find($income->id);
+        $this->assertSame(1, $response['status']);
+        $this->assertSame(3, (int) $updatedIncome->state);
+        $this->assertSame(1, (int) $updatedIncome->payment_state);
+        $this->assertSame('Pago manual de prueba', $updatedIncome->payment_reference);
+        $this->assertSame('FACT-100', $updatedIncome->bill_name);
+        $this->assertSame(1, $updater->thanksEmailCalls);
+        $this->assertSame(0, $updater->purchasePdfCalls);
+    }
+
+    private function incomeLicensePayload(license $license, float $total): array
+    {
+        return [
+            'license_id' => $license->id,
+            'license_name' => $license->name,
+            'service_id' => $license->service_id,
+            'service_name' => 'Tienda Virtual',
+            'recurrence_months' => $license->recurrence_months,
+            'value' => $total,
+            'comission' => 0,
+            'employee_id' => null,
+            'employee_name' => '',
+            'tax_id' => null,
+            'tax_name' => '',
+            'tax_value' => 0,
+            'description' => '',
+            'description_html' => null,
+            'total' => $total,
+            'hours' => 0,
+        ];
+    }
+
     private function createLicense(array $attributes = []): license
     {
         return license::forceCreate(array_merge([

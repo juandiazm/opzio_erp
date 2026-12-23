@@ -33,6 +33,12 @@ class jira_automation_service
 
     public function detectCandidate(jira_issue $issue): ?ai_development_approval
     {
+        if (! jira_automation_statuses::isPending($issue->status)) {
+            $this->discardUnstartedApprovalsForNonPendingIssue($issue);
+
+            return null;
+        }
+
         $configuration = jira_automation_project::query()
             ->with(['jiraProject.connection', 'issueTypes', 'assignees', 'defaultAgent'])
             ->where('jira_project_id', $issue->jira_project_id)
@@ -41,8 +47,8 @@ class jira_automation_service
         if (! $configuration) {
             return null;
         }
-        $reasons = $this->candidateReasons($issue, $configuration, false, false);
-        if ($reasons !== [] || (! jira_automation_statuses::isPending($issue->status) && ! jira_automation_statuses::isDevelopmentActive($issue->status))) {
+        $reasons = $this->candidateReasons($issue, $configuration, false);
+        if ($reasons !== []) {
             return null;
         }
 
@@ -543,12 +549,12 @@ class jira_automation_service
         return ['status' => 'approved', 'approval' => $approval->fresh(), 'execution' => $execution->fresh()];
     }
 
-    public function discardUnstartedApproval(int $approvalId, ?int $userId = null, ?string $reason = null): ai_development_approval
+    public function discardUnstartedApproval(int $approvalId, ?int $userId = null, ?string $reason = null, bool $manual = true): ai_development_approval
     {
         $reason = mb_substr(trim((string) $reason), 0, 1000);
         $reason = $reason !== '' ? $reason : 'Descartada manualmente antes de iniciar el flujo de GitHub.';
 
-        [$approval, $execution] = DB::transaction(function () use ($approvalId, $userId, $reason): array {
+        [$approval, $execution] = DB::transaction(function () use ($approvalId, $userId, $reason, $manual): array {
             $approval = ai_development_approval::query()->lockForUpdate()->findOrFail($approvalId);
             if (! in_array($approval->status, ['pending', 'expired', 'blocked'], true)) {
                 throw new RuntimeException('Solo se pueden descartar solicitudes que no hayan entrado al flujo.');
@@ -571,7 +577,8 @@ class jira_automation_service
 
             $execution = $this->states->transition($execution, ai_development_states::REJECTED, [
                 'reason' => $reason,
-                'manual' => true,
+                'manual' => $manual,
+                'source' => $manual ? 'manual' : 'jira_status_change',
                 'discarded_before_start' => true,
                 'actor_id' => $userId,
             ]);
@@ -598,6 +605,23 @@ class jira_automation_service
         );
 
         return $approval;
+    }
+
+    private function discardUnstartedApprovalsForNonPendingIssue(jira_issue $issue): void
+    {
+        $status = trim((string) $issue->status);
+        $statusLabel = $status !== '' ? $status : 'vacio';
+        $reason = 'La historia cambio a "'.$statusLabel.'" y dejo de estar Por hacer, por lo que fue retirada del flujo de automatizacion.';
+        ai_development_approval::query()
+            ->with('execution')
+            ->where('jira_issue_id', $issue->id)
+            ->whereIn('status', ['pending', 'expired', 'blocked'])
+            ->get()
+            ->each(function ($approval) use ($reason): void {
+                if ($approval->execution?->canBeDiscardedBeforeStart()) {
+                    $this->discardUnstartedApproval((int) $approval->id, null, $reason, false);
+                }
+            });
     }
 
     public function handleSyncedIssue(jira_issue $issue): void

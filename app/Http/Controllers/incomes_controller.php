@@ -140,7 +140,11 @@ class incomes_controller extends Controller
             $request->bill_final_value,
             $request->licenses,
             $request->has('quotation_totalize') ? $request->boolean('quotation_totalize') : null,
-            $request->input('description_html')
+            $request->input('description_html'),
+            $request->boolean('notify_client'),
+            (int) $request->state === 3
+                ? 'Pago manual realizado por el administrador '.(Session::get('user')['email'] ?? '')
+                : null
         );
         if($Response['status'] == 1){
             return $Response;

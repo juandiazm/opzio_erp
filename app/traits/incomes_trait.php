@@ -113,8 +113,7 @@ trait incomes_trait
             $clientResponse = $this->Client_GetClientById($client_id);
             $pdfResponse = null;
             if ($clientResponse['status'] == 1) {
-                $purchase_state = [2, 3, 4];
-                if (in_array($state, $purchase_state)) {
+                if ($this->Income_UsesPurchaseOrderPdf($state)) {
                     QrCode::format('png')->size(500)->generate($url, Storage::disk('incomes_qr')->path($income->unique_id . '.png'));
                     $pdfResponse = $this->Income_CreateOrderPurchasePdf($income, $clientResponse['data']);
                 } else {
@@ -442,7 +441,9 @@ trait incomes_trait
         $bill_final_value,
         $licenses,
         $quotation_totalize = null,
-        $description_html = null
+        $description_html = null,
+        $notify_client = false,
+        $payment_reference = null
     ) {
         $Response = array(
             'status' => 0,
@@ -456,13 +457,18 @@ trait incomes_trait
                 return $Response;
             }
 
-            $last_state = $income->state;
-            if ($last_state == 3 || $last_state == 4) {
+            $last_state = (int) $income->state;
+            $state = (int) $state;
+            $paymentRetry = $last_state === 3
+                && $state === 3
+                && (int) $income->payment_state !== 1;
+            if (($last_state === 3 || $last_state === 4) && !$paymentRetry) {
                 $Response['message'] = 'No se puede cambiar el estado de un ingreso anulado o eliminado';
                 $Response['status'] = 0;
                 return $Response;
             }
 
+            $storedLicenses = income_license::where('income_id', $id)->get();
             $income->state = $state;
             $income->client_id = $client_id;
             $income->client_identification = $client_identification;
@@ -480,6 +486,19 @@ trait incomes_trait
             } elseif ($quotation_totalize !== null) {
                 $income->quotation_totalize = filter_var($quotation_totalize, FILTER_VALIDATE_BOOLEAN);
             }
+            $stateChanged = $last_state !== $state;
+            $pdfTypeChanged = $this->Income_UsesPurchaseOrderPdf($last_state)
+                !== $this->Income_UsesPurchaseOrderPdf($state);
+            $pdfDataChanged = $this->Income_PdfDataChanged(
+                $income,
+                $storedLicenses,
+                $licenses,
+                $this->Income_UsesPurchaseOrderPdf($state)
+            );
+            $shouldUpdatePdf = $pdfTypeChanged
+                || $pdfDataChanged
+                || (!$stateChanged && !$paymentRetry);
+
             $income->save();
             income_license::where('income_id', $id)->delete();
             $licensesList = [];
@@ -507,13 +526,42 @@ trait incomes_trait
                 $income_license->save();
                 $licensesList[] = $income_license;
             }
-            if ($last_state != 3 && $last_state != 4) {
+
+            if ($state === 3 && ($last_state !== 3 || $paymentRetry)) {
+                $paymentResponse = $this->Income_UpdateIncomePaymentData(
+                    $income->id,
+                    1,
+                    Carbon::now(),
+                    $payment_reference,
+                    $bill_name,
+                    $bill_final_value,
+                    filter_var($notify_client, FILTER_VALIDATE_BOOLEAN)
+                );
+                if ($paymentResponse['status'] != 1) {
+                    $Response['message'] = $paymentResponse['message'];
+                    return $Response;
+                }
+
+                foreach ([
+                    'payment_state',
+                    'payment_date',
+                    'payment_reference',
+                    'bill_name',
+                    'bill_final_value',
+                    'siigo_invoice_id',
+                    'siigo_document_id',
+                    'siigo_invoice_url',
+                ] as $field) {
+                    $income->{$field} = $paymentResponse['data']->{$field};
+                }
+            }
+
+            $income['licenses'] = $licensesList;
+            if ($shouldUpdatePdf) {
                 $url = url('/') . '/client/payments/pay/' . $income->unique_id;
-                $income['licenses'] = $licensesList;
-                //re-generate pdf
                 $client = $this->Client_GetClientById($client_id);
                 if ($client['status'] == 1) {
-                    if ($income->state == 2 || $income->state == 3 || $income->state == 4) {
+                    if ($this->Income_UsesPurchaseOrderPdf($state)) {
                         QrCode::format('png')->size(500)->generate($url, Storage::disk('incomes_qr')->path($income->unique_id . '.png'));
                         $pdfResponse = $this->Income_CreateOrderPurchasePdf($income, $client['data']);
                     } else {
@@ -530,6 +578,115 @@ trait incomes_trait
         }
         return $Response;
     }
+
+    private function Income_UsesPurchaseOrderPdf($state)
+    {
+        return in_array((int) $state, [2, 3, 4], true);
+    }
+
+    private function Income_PdfDataChanged($income, $storedLicenses, $updatedLicenses, $purchasePdf)
+    {
+        $original = $income->getRawOriginal();
+        $updated = $income->getAttributes();
+        $fields = ['client_id', 'total'];
+
+        if ($purchasePdf) {
+            $fields[] = 'timely_payment';
+            $fields[] = 'cutoff_date';
+        } else {
+            $fields[] = 'quotation_totalize';
+        }
+
+        foreach ($fields as $field) {
+            $originalValue = $original[$field] ?? null;
+            $updatedValue = $updated[$field] ?? null;
+
+            if ($field === 'client_id') {
+                $originalValue = $originalValue === null || $originalValue === '' ? null : (int) $originalValue;
+                $updatedValue = $updatedValue === null || $updatedValue === '' ? null : (int) $updatedValue;
+            } elseif ($field === 'total') {
+                $originalValue = $this->Income_NormalizePdfNumber($originalValue);
+                $updatedValue = $this->Income_NormalizePdfNumber($updatedValue);
+            } elseif ($field === 'quotation_totalize') {
+                $originalValue = filter_var($originalValue, FILTER_VALIDATE_BOOLEAN);
+                $updatedValue = filter_var($updatedValue, FILTER_VALIDATE_BOOLEAN);
+            } else {
+                $originalValue = (string) ($originalValue ?? '');
+                $updatedValue = (string) ($updatedValue ?? '');
+            }
+
+            if ($originalValue !== $updatedValue) {
+                return true;
+            }
+        }
+
+        $originalDescription = SanitizedHtml::clean(
+            $original['description_html'] ?? $original['description'] ?? ''
+        );
+        $updatedDescription = SanitizedHtml::clean(
+            $updated['description_html'] ?? $updated['description'] ?? ''
+        );
+        if ($originalDescription !== $updatedDescription) {
+            return true;
+        }
+
+        return $this->Income_NormalizePdfLicenses($storedLicenses)
+            !== $this->Income_NormalizePdfLicenses($updatedLicenses);
+    }
+
+    private function Income_NormalizePdfLicenses($licenses)
+    {
+        $normalized = [];
+        foreach ($licenses as $license) {
+            $data = is_array($license) ? $license : $license->toArray();
+            $normalized[] = [
+                'license_name' => (string) ($data['license_name'] ?? ''),
+                'service_name' => (string) ($data['service_name'] ?? ''),
+                'recurrence_months' => $this->Income_NormalizePdfNumber($data['recurrence_months'] ?? null),
+                'description' => SanitizedHtml::clean(
+                    $data['description_html'] ?? $data['description'] ?? ''
+                ),
+                'tax_value' => $this->Income_NormalizePdfNumber($data['tax_value'] ?? null),
+                'tax_name' => (string) ($data['tax_name'] ?? ''),
+                'hours' => $this->Income_NormalizePdfNumber($data['hours'] ?? null),
+                'value' => $this->Income_NormalizePdfNumber($data['value'] ?? null),
+                'total' => $this->Income_NormalizePdfNumber($data['total'] ?? null),
+            ];
+        }
+
+        usort($normalized, function ($left, $right) {
+            return strcmp(serialize($left), serialize($right));
+        });
+
+        return $normalized;
+    }
+
+    private function Income_NormalizePdfNumber($value)
+    {
+        if ($value === null || $value === '') {
+            return '0';
+        }
+
+        $number = trim((string) $value);
+        if (!is_numeric($number)) {
+            return $number;
+        }
+
+        $isNegative = substr($number, 0, 1) === '-';
+        $number = ltrim($number, '+-');
+        $parts = explode('.', $number, 2);
+        $integer = ltrim($parts[0], '0');
+        $integer = $integer === '' ? '0' : $integer;
+        $fraction = isset($parts[1]) ? rtrim($parts[1], '0') : '';
+        $normalized = $integer . ($fraction === '' ? '' : '.' . $fraction);
+
+        if ($normalized === '0') {
+            $isNegative = false;
+        }
+
+        return ($isNegative ? '-' : '') . $normalized;
+    }
+
     //Create order purchase pdf
     public function Income_CreateOrderPurchasePdf($income, $client)
     {
@@ -2146,17 +2303,19 @@ trait incomes_trait
                 return $Response;
             }
 
+            $last_state = (int) $income->state;
+            $state = (int) $state;
             $income->state = $state;
             $income->save();
 
-            //update pdf and qr
-            $url = url('/') . '/client/payments/pay/' . $income->unique_id;
-
-            if ($income->state == 2 || $income->state == 3 || $income->state == 4) {
-                QrCode::format('png')->size(500)->generate($url, Storage::disk('incomes_qr')->path($income->unique_id . '.png'));
-                $pdfResponse = $this->Income_CreateOrderPurchasePdf($income, $income->client);
-            } else {
-                $pdfResponse = $this->Income_CreateOrderQuotationPdf($income, $income->client);
+            if ($this->Income_UsesPurchaseOrderPdf($last_state) !== $this->Income_UsesPurchaseOrderPdf($state)) {
+                if ($this->Income_UsesPurchaseOrderPdf($state)) {
+                    $url = url('/') . '/client/payments/pay/' . $income->unique_id;
+                    QrCode::format('png')->size(500)->generate($url, Storage::disk('incomes_qr')->path($income->unique_id . '.png'));
+                    $this->Income_CreateOrderPurchasePdf($income, $income->client);
+                } else {
+                    $this->Income_CreateOrderQuotationPdf($income, $income->client);
+                }
             }
 
             $Response['status'] = 1;

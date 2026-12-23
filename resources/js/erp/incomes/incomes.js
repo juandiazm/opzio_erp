@@ -82,8 +82,6 @@ $(document).on('click', '#update-income-button', update.updateIncome);
 $(document).on('click', '#toggle-income-header', update.toggleIncomeHeader);
 $(document).on('click', '#view-income-document', order.showIncomeOrder);
 $(document).on('click', '#print-income-button', order.printPdf);
-$(document).on('click', '#pay-state-btn', update.changePayState);
-$(document).on('click', '.update-state', update.changeInputState);
 
 $(document).on('click', '#close-order-viewer, [data-close-order-viewer]', order.closeOrderViewer);
     preview.refreshIncomePreview();

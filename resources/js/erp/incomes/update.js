@@ -39,8 +39,14 @@ export function showCurrentIncome(){
     updateClientReadiness(incomeState.currentIncome.client || null);
     incomeState.currentContainer.find('.input-quotation-totalize').prop('checked', incomeState.currentIncome.quotation_totalize !== false && incomeState.currentIncome.quotation_totalize !== 0 && incomeState.currentIncome.quotation_totalize !== '0');
     incomeState.currentContainer.find('.quotation-totalize-container').toggle(incomeState.currentIncome.state == 0);
-    if(incomeState.currentIncome.state == 0 || incomeState.currentIncome.state == 1 || incomeState.currentIncome.state == 2){
+    const editableState = [0, 1, 2].includes(Number(incomeState.currentIncome.state));
+    const paymentPending = Number(incomeState.currentIncome.state) === 3 && Number(incomeState.currentIncome.payment_state) !== 1;
+    if(editableState || paymentPending){
         incomeState.currentContainer.find('#update-income-button').css('display', 'block');
+    }else{
+        incomeState.currentContainer.find('#update-income-button').css('display', 'none');
+    }
+    if(editableState){
         incomeState.currentContainer.find('.input-client').attr('disabled', false);
         incomeState.currentContainer.find('.input-timely-payment').attr('disabled', false);
         incomeState.currentContainer.find('.input-cutoff-date').attr('disabled', false);
@@ -49,7 +55,6 @@ export function showCurrentIncome(){
         incomeState.currentContainer.find('.input-bill-final-value').attr('disabled', false);
         incomeState.currentContainer.find('.order-licenses-list-item-update').css('display', 'table-row');
     }else{
-        incomeState.currentContainer.find('#update-income-button').css('display', 'none');
         incomeState.currentContainer.find('.input-client').attr('disabled', true);
         incomeState.currentContainer.find('.input-timely-payment').attr('disabled', true);
         incomeState.currentContainer.find('.input-cutoff-date').attr('disabled', true);
@@ -79,47 +84,54 @@ export function updateIncome(){
     if(timelyPayment == null || timelyPayment == ''){ incomeState.currentContainer.find('.input-timely-payment').addClass('is-invalid'); alertWarning('Debes ingresar una fecha de pago'); flag = false; }else incomeState.currentContainer.find('.input-timely-payment').removeClass('is-invalid');
     if(cutoffDate == null || cutoffDate == ''){ incomeState.currentContainer.find('.input-cutoff-date').addClass('is-invalid'); alertWarning('Debes ingresar una fecha de corte'); flag = false; }else incomeState.currentContainer.find('.input-cutoff-date').removeClass('is-invalid');
     if(incomeState.currentLicencesList.length == 0){ alertWarning('Debes ingresar al menos una licencia'); flag = false; }
-    if(state == 3){ if(billName == '' || billName == null){ alertWarning('Debes ingresar el nombre de la factura'); flag = false; } if(billFinalValue == '' || billFinalValue == null){ alertWarning('Debes ingresar el valor de la factura'); flag = false; } }
+    if(Number(state) === 3){ if(billName == '' || billName == null){ alertWarning('Debes ingresar el nombre de la factura'); flag = false; } if(billFinalValue == '' || billFinalValue == null){ alertWarning('Debes ingresar el valor de la factura'); flag = false; } }
     if(flag){
-        $('#update-income-button').attr('disabled', true);
-        $('.state-input-container').addClass('d-none');
-        let dataSend = {id: incomeState.currentIncome.id, state: state, client_id: clientId, client_identification: incomeState.currentClient.identification, client_name: incomeState.currentClient.name+(incomeState.currentClient.last_name == null ? '' : ' '+incomeState.currentClient.last_name), timely_payment: timelyPayment, cutoff_date: cutoffDate, description: description, description_html: descriptionHtml, bill_name: billName, bill_final_value: billFinalValue, quotation_totalize: state == '0' ? incomeState.currentContainer.find('.input-quotation-totalize').is(':checked') : true, licenses: incomeState.currentLicencesList};
-        PostMethodFunction('/admin/incomes/update', dataSend, null, successUpdateIncome, function(){ $('#update-income-button').attr('disabled', false); $('.state-input-container').removeClass('d-none'); });
+        let dataSend = {id: incomeState.currentIncome.id, state: state, client_id: clientId, client_identification: incomeState.currentClient.identification, client_name: incomeState.currentClient.name+(incomeState.currentClient.last_name == null ? '' : ' '+incomeState.currentClient.last_name), timely_payment: timelyPayment, cutoff_date: cutoffDate, description: description, description_html: descriptionHtml, bill_name: billName, bill_final_value: billFinalValue, notify_client: false, quotation_totalize: state == '0' ? incomeState.currentContainer.find('.input-quotation-totalize').is(':checked') : true, licenses: incomeState.currentLicencesList};
+        const isNewlyPaid = Number(state) === 3
+            && (Number(incomeState.currentIncome.state) !== 3 || Number(incomeState.currentIncome.payment_state) !== 1);
+        if(isNewlyPaid){
+            Swal.fire({
+                title: '<span style="color:#484848 !important;">Confirmar pago</span>',
+                html: '¿Deseas guardar este ingreso como pagado?<br><br><div class="form-check d-flex justify-content-center align-items-center gap-2"><input class="form-check-input mt-0" type="checkbox" id="swal-notify-client"><label class="form-check-label" for="swal-notify-client">Enviar correo de agradecimiento</label></div>',
+                icon: 'question',
+                iconColor: '#220245',
+                showConfirmButton: true,
+                confirmButtonText: 'Guardar',
+                confirmButtonColor: '#220245',
+                showCancelButton: true,
+                cancelButtonColor: '#C4C4C4',
+                cancelButtonText: 'Cancelar',
+                reverseButtons: true,
+                width: (window.innerWidth > 768 ? '768px' : '90%'),
+                preConfirm: () => ({notify: document.getElementById('swal-notify-client').checked})
+            }).then((result) => {
+                if(result.isConfirmed){
+                    dataSend.notify_client = result.value.notify;
+                    submitUpdateIncome(dataSend);
+                }
+            });
+        }else{
+            submitUpdateIncome(dataSend);
+        }
     }
+}
+
+function submitUpdateIncome(dataSend){
+    incomeState.currentContainer.find('#update-income-button').attr('disabled', true);
+    incomeState.currentContainer.find('.state-input-container').addClass('d-none');
+    PostMethodFunction('/admin/incomes/update', dataSend, null, successUpdateIncome, function(){
+        incomeState.currentContainer.find('#update-income-button').attr('disabled', false);
+        incomeState.currentContainer.find('.state-input-container').removeClass('d-none');
+    });
 }
 
 function successUpdateIncome(response){
-    $('#update-income-button').attr('disabled', false);
-    $('.state-input-container').removeClass('d-none');
+    incomeState.currentContainer.find('#update-income-button').attr('disabled', false);
+    incomeState.currentContainer.find('.state-input-container').removeClass('d-none');
     alertSuccess('Ingreso actualizado correctamente');
     incomeState.currentIncome = response.data;
-    incomeState.currentContainer.find('.state-input').removeClass('selected');
-    incomeState.currentContainer.find('.state-input[value="'+incomeState.currentIncome.state+'"]').addClass('selected');
+    showCurrentIncome();
     showIncomeOrder();
     incomeState.tabsView['nav-list-tab'] = false;
     getIncomesPage();
-}
-
-export function changePayState(){
-    let flag = true;
-    let billName = incomeState.currentContainer.find('.input-bill-name').val();
-    let billFinalValue = incomeState.currentContainer.find('.input-bill-final-value').val();
-    if(incomeState.currentIncome.state != 3){
-        if(billName == '' || billName == null){ alertWarning('Debes ingresar el nombre de la factura'); incomeState.currentContainer.find('.input-bill-name').addClass('is-invalid'); flag = false; }else incomeState.currentContainer.find('.input-bill-name').removeClass('is-invalid');
-        if(billFinalValue == '' || billFinalValue == null){ alertWarning('Debes ingresar el valor de la factura'); incomeState.currentContainer.find('.input-bill-final-value').addClass('is-invalid'); flag = false; }else incomeState.currentContainer.find('.input-bill-final-value').removeClass('is-invalid');
-    }else flag = false;
-    if(flag){
-        Swal.fire({title: '<span style="color:#484848 !important;">Pago</span>', html: '¿Está a punto de cambiar el estado de pago de este ingreso a pagado?<br><br><div class="form-check d-flex justify-content-center align-items-center gap-2"><input class="form-check-input mt-0" type="checkbox" id="swal-notify-client"><label class="form-check-label" for="swal-notify-client">Enviar correo de agradecimiento</label></div>', icon: 'success', iconColor: '#220245', showConfirmButton: true, confirmButtonText: 'Si, cambiar', confirmButtonColor: '#220245', showCancelButton: true, cancelButtonColor: '#C4C4C4', cancelButtonText: 'No, Cancelar', reverseButtons: true, width: (window.innerWidth > 768 ? '768px' : '90%'), preConfirm: () => ({notify: document.getElementById('swal-notify-client').checked})}).then((result) => {
-            if(result.isConfirmed) PostMethodFunction('/admin/incomes/change-state-to-pay', {income_id: incomeState.currentIncome.id, bill_name: billName, bill_final_value: billFinalValue, notify_client: result.value.notify}, null, function(){ alertSuccess('Estado de pago cambiado correctamente'); incomeState.currentIncome.state = 3; incomeState.currentIncome.bill_name = billName; incomeState.currentIncome.bill_final_value = billFinalValue; showCurrentIncome(); incomeState.tabsView['nav-list-tab'] = false; }, null);
-        });
-    }else{
-        setTimeout(() => { $('#update-income-container').find('.state-input').removeClass('selected'); $('#update-income-container').find('.state-input[value="'+incomeState.currentIncome.state+'"]').click(); }, 500);
-    }
-}
-
-export function changeInputState(){
-    let state = $(this).attr('value');
-    swallMessage('Advertencia', '¿Estás seguro de cambiar el estado de este ingreso?', 'warning', 'Si, cambiar', 'No, Cancelar', null, function(){
-        PostMethodFunction('/admin/incomes/change-state', {income_id: incomeState.currentIncome.id, state: state}, null, function(){ alertSuccess('Estado cambiado correctamente'); incomeState.currentIncome.state = state; showCurrentIncome(); incomeState.tabsView['nav-list-tab'] = false; getIncomesPage(); }, null);
-    }, null);
 }
