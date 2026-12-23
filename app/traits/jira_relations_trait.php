@@ -42,6 +42,7 @@ trait jira_relations_trait
                 'jira_project_id' => $item->jira_project_id,
                 'license_id' => $epicLicenseIds[$item->id] ?? null,
             ])->values()->all(),
+            'labels' => $this->jiraLabelCatalog(),
             'users' => jira_user::query()->with('mapping')->orderBy('display_name')->get()->map(fn (jira_user $item): array => [
                 'id' => $item->id,
                 'account_id' => $item->account_id,
@@ -51,6 +52,30 @@ trait jira_relations_trait
             'erp_users' => user::query()->orderBy('name')->get(['id', 'name', 'lastname'])->map(fn (user $item): array => ['id' => $item->id, 'name' => $item->complete_name])->values()->all(),
             'employees' => employee::query()->orderBy('name')->get(['id', 'name', 'last_name'])->map(fn (employee $item): array => ['id' => $item->id, 'name' => $item->complete_name])->values()->all(),
         ];
+    }
+
+    private function jiraLabelCatalog(): array
+    {
+        $labelsByProject = [];
+        foreach (jira_issue::query()->select(['jira_project_id', 'labels'])->whereNotNull('labels')->cursor() as $issue) {
+            $projectId = (int) $issue->getAttribute('jira_project_id');
+            foreach ((array) $issue->getAttribute('labels') as $label) {
+                $label = (string) $label;
+                if (blank($label)) {
+                    continue;
+                }
+                $labelsByProject[$label][$projectId] = $projectId;
+            }
+        }
+
+        return collect($labelsByProject)
+            ->map(fn (array $projectIds, $label): array => [
+                'label' => (string) $label,
+                'jira_project_ids' => array_values($projectIds),
+            ])
+            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
     }
 
     public function Jira_ProductivityData(Request $request): array

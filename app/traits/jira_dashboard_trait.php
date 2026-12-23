@@ -18,6 +18,8 @@ trait jira_dashboard_trait
             'project_ids.*' => ['integer', 'exists:jira_projects,id'],
             'epic_ids' => ['nullable', 'array'],
             'epic_ids.*' => ['integer', 'exists:jira_issues,id'],
+            'labels' => ['nullable', 'array'],
+            'labels.*' => ['string', 'max:255'],
             'user_ids' => ['nullable', 'array'],
             'user_ids.*' => ['integer', 'exists:jira_users,id'],
             'statuses' => ['nullable', 'array'],

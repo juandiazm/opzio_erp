@@ -225,7 +225,7 @@ function handleOptionKeydown(event, instance, index){
 }
 
 function enhance(select){
-    if(!select || select.tagName !== 'SELECT' || select.multiple || select.dataset.searchableDropdown === 'false' || select.classList.contains('swal2-select') || select.closest('.swal2-container')) return null;
+    if(!select || select.tagName !== 'SELECT' || select.multiple || select.dataset.searchableDropdown === 'false' || select.classList.contains('swal2-select') || select.closest('.swal2-container') || select.closest('.pagination .page-link')) return null;
     const existing = instances.get(select);
     if(existing){
         syncState(existing);

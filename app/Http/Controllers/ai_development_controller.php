@@ -35,22 +35,24 @@ class ai_development_controller extends Controller
                 'approval_issue_type' => ['nullable', 'string', 'max:120'],
                 'approval_search' => ['nullable', 'string', 'max:120'],
                 'approval_page' => ['nullable', 'integer', 'min:1'],
-                'approval_per_page' => ['nullable', 'integer', 'in:10,20,50'],
+                'approval_per_page' => ['nullable', 'integer', 'in:5,10,20,50'],
                 'execution_status' => ['nullable', 'string', 'max:40'],
                 'execution_phase' => ['nullable', 'string', 'max:60'],
                 'execution_search' => ['nullable', 'string', 'max:120'],
                 'execution_page' => ['nullable', 'integer', 'min:1'],
-                'execution_per_page' => ['nullable', 'integer', 'in:10,20,50'],
+                'execution_per_page' => ['nullable', 'integer', 'in:5,10,20,50'],
                 'project_status' => ['nullable', 'string', 'max:20'],
                 'project_search' => ['nullable', 'string', 'max:120'],
                 'project_page' => ['nullable', 'integer', 'min:1'],
-                'project_per_page' => ['nullable', 'integer', 'in:10,20,50'],
+                'project_per_page' => ['nullable', 'integer', 'in:5,10,20,50'],
                 'activity_event' => ['nullable', 'string', 'max:100'],
                 'activity_search' => ['nullable', 'string', 'max:120'],
                 'activity_page' => ['nullable', 'integer', 'min:1'],
+                'activity_per_page' => ['nullable', 'integer', 'in:5,10,20,50'],
                 'attention_type' => ['nullable', 'string', 'max:30'],
                 'attention_search' => ['nullable', 'string', 'max:120'],
                 'attention_page' => ['nullable', 'integer', 'min:1'],
+                'attention_per_page' => ['nullable', 'integer', 'in:5,10,20,50'],
             ]);
 
             return $this->dataPayload($filters);
@@ -263,6 +265,13 @@ class ai_development_controller extends Controller
         }
     }
 
+    private function canDiscardApproval(?ai_development_approval $approval, ?ai_development_execution $execution): bool
+    {
+        return $approval !== null
+            && in_array((string) $approval->getAttribute('status'), ['pending', 'expired', 'blocked'], true)
+            && $execution?->canBeDiscardedBeforeStart() === true;
+    }
+
     private function dataPayload(array $filters = []): array
     {
         $githubConnection = github_connection::query()->latest('updated_at')->first();
@@ -276,7 +285,7 @@ class ai_development_controller extends Controller
                 $query->where(fn ($query) => $query->where('project_key', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%'));
             })
             ->orderBy('name');
-        $projectsPaginator = $projectQuery->paginate((int) ($filters['project_per_page'] ?? 20), ['*'], 'project_page', (int) ($filters['project_page'] ?? 1));
+        $projectsPaginator = $projectQuery->paginate((int) ($filters['project_per_page'] ?? 10), ['*'], 'project_page', (int) ($filters['project_page'] ?? 1));
         $projects = $projectsPaginator->getCollection();
         $configurations = jira_automation_project::query()->with(['issueTypes', 'assignees', 'defaultAgent', 'githubConnection', 'supervisors'])->whereIn('jira_project_id', $projects->pluck('id'))->get()->keyBy('jira_project_id');
         $remoteIssueTypes = $this->jiraIssueTypeCatalog($projects);
@@ -321,9 +330,9 @@ class ai_development_controller extends Controller
                 });
             })
             ->latest('updated_at');
-        $executionRecords = $executionQuery->paginate((int) ($filters['execution_per_page'] ?? 20), ['*'], 'execution_page', (int) ($filters['execution_page'] ?? 1));
+        $executionRecords = $executionQuery->paginate((int) ($filters['execution_per_page'] ?? 10), ['*'], 'execution_page', (int) ($filters['execution_page'] ?? 1));
         $approvalQuery = ai_development_approval::query()
-            ->with(['issue.project', 'project.jiraProject', 'selectedAgent', 'decider'])
+            ->with(['issue.project', 'project.jiraProject', 'selectedAgent', 'decider', 'execution'])
             ->when($filters['approval_status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['approval_issue_type'] ?? null, fn ($query, $issueType) => $query->whereHas('issue', fn ($issue) => $issue->where('issue_type', $issueType)))
             ->when($filters['approval_search'] ?? null, function ($query, $search): void {
@@ -333,13 +342,13 @@ class ai_development_controller extends Controller
                 });
             })
             ->latest('updated_at');
-        $approvalRecords = $approvalQuery->paginate((int) ($filters['approval_per_page'] ?? 20), ['*'], 'approval_page', (int) ($filters['approval_page'] ?? 1));
+        $approvalRecords = $approvalQuery->paginate((int) ($filters['approval_per_page'] ?? 10), ['*'], 'approval_page', (int) ($filters['approval_page'] ?? 1));
         $activityQuery = ai_development_event::query()
             ->with('execution')
             ->when($filters['activity_event'] ?? null, fn ($query, $event) => $query->where('event', $event))
             ->when($filters['activity_search'] ?? null, fn ($query, $search) => $query->whereHas('execution', fn ($execution) => $execution->where('jira_key', 'like', '%'.$search.'%')))
             ->latest('created_at');
-        $activityRecords = $activityQuery->paginate(12, ['*'], 'activity_page', (int) ($filters['activity_page'] ?? 1));
+        $activityRecords = $activityQuery->paginate((int) ($filters['activity_per_page'] ?? 10), ['*'], 'activity_page', (int) ($filters['activity_page'] ?? 1));
         $approvalAttention = DB::table('ai_development_approvals')
             ->join('jira_issues', 'jira_issues.id', '=', 'ai_development_approvals.jira_issue_id')
             ->join('jira_automation_projects', 'jira_automation_projects.id', '=', 'ai_development_approvals.jira_automation_project_id')
@@ -355,7 +364,29 @@ class ai_development_controller extends Controller
             ->when($filters['attention_type'] ?? null, fn ($query, $type) => $query->where('attention_type', $type))
             ->when($filters['attention_search'] ?? null, fn ($query, $search) => $query->where(fn ($query) => $query->where('jira_key', 'like', '%'.$search.'%')->orWhere('project', 'like', '%'.$search.'%')))
             ->orderByDesc('occurred_at');
-        $attentionRecords = $attentionQuery->paginate(8, ['*'], 'attention_page', (int) ($filters['attention_page'] ?? 1));
+        $attentionRecords = $attentionQuery->paginate((int) ($filters['attention_per_page'] ?? 10), ['*'], 'attention_page', (int) ($filters['attention_page'] ?? 1));
+        $attentionApprovalIds = $attentionRecords->getCollection()
+            ->where('attention_type', 'approval')
+            ->pluck('id')
+            ->all();
+        $attentionExecutionIds = $attentionRecords->getCollection()
+            ->where('attention_type', 'blocked')
+            ->pluck('id')
+            ->all();
+        $attentionApprovals = empty($attentionApprovalIds)
+            ? collect()
+            : ai_development_approval::query()
+                ->with('execution')
+                ->whereIn('id', $attentionApprovalIds)
+                ->get()
+                ->keyBy('id');
+        $attentionExecutions = empty($attentionExecutionIds)
+            ? collect()
+            : ai_development_execution::query()
+                ->with('approval')
+                ->whereIn('id', $attentionExecutionIds)
+                ->get()
+                ->keyBy('id');
         $activeStatuses = ['candidate', 'awaiting_approval', 'approved', 'preparing', 'analyzing', 'planning', 'developing', 'testing', 'fixing', 'integrating_qa', 'waiting_qa_pipeline', 'waiting_manual_qa_pipeline', 'waiting_quality_review', 'quality_feedback', 'integrating_main', 'waiting_main_pipeline', 'waiting_manual_main_pipeline'];
         $summary = [
             'projects_total' => jira_project::query()->count(),
@@ -393,6 +424,7 @@ class ai_development_controller extends Controller
             'project_pagination' => [
                 'current_page' => $projectsPaginator->currentPage(),
                 'last_page' => $projectsPaginator->lastPage(),
+                'per_page' => $projectsPaginator->perPage(),
                 'total' => $projectsPaginator->total(),
             ],
             'supervisors' => jira_automation_supervisor::query()->with('project.jiraProject')->latest('id')->get()->map(fn (jira_automation_supervisor $item): array => [
@@ -411,6 +443,7 @@ class ai_development_controller extends Controller
                 'issue_type' => $item->issue?->issue_type ?: data_get($item->snapshot, 'issue_type'),
                 'jira_status' => $item->issue?->status ?: data_get($item->snapshot, 'status'),
                 'status' => $item->status,
+                'can_discard' => $this->canDiscardApproval($item, $item->execution),
                 'story_point_estimate' => $item->story_point_estimate,
                 'agent' => $item->selectedAgent?->name,
                 'decider' => $item->decider?->complete_name ?: $item->decider?->name,
@@ -423,6 +456,7 @@ class ai_development_controller extends Controller
             'approval_pagination' => [
                 'current_page' => $approvalRecords->currentPage(),
                 'last_page' => $approvalRecords->lastPage(),
+                'per_page' => $approvalRecords->perPage(),
                 'total' => $approvalRecords->total(),
             ],
             'executions' => $executionRecords->getCollection()->map(fn (ai_development_execution $item): array => [
@@ -449,6 +483,7 @@ class ai_development_controller extends Controller
             'execution_pagination' => [
                 'current_page' => $executionRecords->currentPage(),
                 'last_page' => $executionRecords->lastPage(),
+                'per_page' => $executionRecords->perPage(),
                 'total' => $executionRecords->total(),
             ],
             'approval_issue_types' => ai_development_approval::query()
@@ -479,18 +514,38 @@ class ai_development_controller extends Controller
             'activity_pagination' => [
                 'current_page' => $activityRecords->currentPage(),
                 'last_page' => $activityRecords->lastPage(),
+                'per_page' => $activityRecords->perPage(),
                 'total' => $activityRecords->total(),
             ],
-            'attention' => $attentionRecords->getCollection()->map(fn ($item): array => [
-                'type' => $item->attention_type,
-                'jira_key' => $item->jira_key,
-                'project' => $item->project,
-                'detail' => $item->detail,
-                'occurred_at' => $item->occurred_at,
-            ])->all(),
+            'attention' => $attentionRecords->getCollection()->map(function ($item) use ($attentionApprovals, $attentionExecutions): array {
+                $approval = null;
+                $execution = null;
+
+                if ($item->attention_type === 'approval') {
+                    $approval = $attentionApprovals->get((int) $item->id);
+                    $execution = $approval?->execution;
+                } elseif ($item->attention_type === 'blocked') {
+                    $execution = $attentionExecutions->get((int) $item->id);
+                    $approval = $execution?->approval;
+                }
+
+                $canDiscard = $this->canDiscardApproval($approval, $execution);
+
+                return [
+                    'id' => (int) $item->id,
+                    'approval_id' => $canDiscard ? (int) $approval->getKey() : null,
+                    'type' => $item->attention_type,
+                    'jira_key' => $item->jira_key,
+                    'project' => $item->project,
+                    'detail' => $item->detail,
+                    'occurred_at' => $item->occurred_at,
+                    'can_discard' => $canDiscard,
+                ];
+            })->all(),
             'attention_pagination' => [
                 'current_page' => $attentionRecords->currentPage(),
                 'last_page' => $attentionRecords->lastPage(),
+                'per_page' => $attentionRecords->perPage(),
                 'total' => $attentionRecords->total(),
             ],
             'activity_events' => ai_development_event::query()->distinct()->orderBy('event')->pluck('event')->values()->all(),

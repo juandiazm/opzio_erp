@@ -543,6 +543,63 @@ class jira_automation_service
         return ['status' => 'approved', 'approval' => $approval->fresh(), 'execution' => $execution->fresh()];
     }
 
+    public function discardUnstartedApproval(int $approvalId, ?int $userId = null, ?string $reason = null): ai_development_approval
+    {
+        $reason = mb_substr(trim((string) $reason), 0, 1000);
+        $reason = $reason !== '' ? $reason : 'Descartada manualmente antes de iniciar el flujo de GitHub.';
+
+        [$approval, $execution] = DB::transaction(function () use ($approvalId, $userId, $reason): array {
+            $approval = ai_development_approval::query()->lockForUpdate()->findOrFail($approvalId);
+            if (! in_array($approval->status, ['pending', 'expired', 'blocked'], true)) {
+                throw new RuntimeException('Solo se pueden descartar solicitudes que no hayan entrado al flujo.');
+            }
+
+            $execution = ai_development_execution::query()
+                ->where('approval_id', $approval->id)
+                ->lockForUpdate()
+                ->first();
+            if (! $execution || ! $execution->canBeDiscardedBeforeStart()) {
+                throw new RuntimeException('La historia ya inició el flujo de GitHub y no se puede descartar.');
+            }
+
+            $approval->forceFill([
+                'status' => 'discarded',
+                'decided_by_user_id' => $userId,
+                'decided_at' => now(),
+                'decision_note' => $reason,
+            ])->save();
+
+            $execution = $this->states->transition($execution, ai_development_states::REJECTED, [
+                'reason' => $reason,
+                'manual' => true,
+                'discarded_before_start' => true,
+                'actor_id' => $userId,
+            ]);
+            $execution->forceFill([
+                'finished_at' => now(),
+                'last_activity_at' => now(),
+            ])->save();
+            $this->states->event($execution, 'story_discarded_before_start', [
+                'reason' => $reason,
+                'actor_id' => $userId,
+            ], ai_development_states::REJECTED);
+
+            return [
+                $approval->fresh(['issue', 'project', 'execution', 'decider']),
+                $execution->fresh(['issue.connection', 'project.jiraProject', 'agent']),
+            ];
+        });
+
+        $this->notifyReporter(
+            $execution,
+            'Historia descartada',
+            'La historia fue descartada antes de iniciar el flujo de GitHub.',
+            ['Motivo' => $reason],
+        );
+
+        return $approval;
+    }
+
     public function handleSyncedIssue(jira_issue $issue): void
     {
         $this->detectCandidate($issue);

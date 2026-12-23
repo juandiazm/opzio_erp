@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AiDevelopment\ai_development_states;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -48,6 +49,27 @@ class ai_development_execution extends Model
     public function events()
     {
         return $this->hasMany(ai_development_event::class, 'execution_id');
+    }
+
+    public function canBeDiscardedBeforeStart(): bool
+    {
+        $preStartStatuses = [ai_development_states::AWAITING_APPROVAL, ai_development_states::BLOCKED];
+
+        return \in_array((string) $this->getAttribute('status'), $preStartStatuses, true)
+            && \in_array((string) $this->getAttribute('current_phase'), $preStartStatuses, true)
+            && $this->getAttribute('started_at') === null
+            && $this->getAttribute('finished_at') === null
+            && blank($this->getAttribute('github_task_id'))
+            && blank($this->getAttribute('github_task_state'))
+            && blank($this->getAttribute('github_task_url'))
+            && blank($this->getAttribute('github_pull_request_number'))
+            && blank($this->getAttribute('feature_branch'))
+            && blank($this->getAttribute('last_commit_sha'))
+            && blank($this->getAttribute('qa_workflow_run_id'))
+            && blank($this->getAttribute('main_workflow_run_id'))
+            && (int) $this->getAttribute('attempt') === 0
+            && (int) $this->getAttribute('ci_attempts') === 0
+            && (int) $this->getAttribute('main_ci_attempts') === 0;
     }
 
     public function environmentBranch(string $environment = 'qa'): string

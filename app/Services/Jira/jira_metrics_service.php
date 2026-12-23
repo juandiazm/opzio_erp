@@ -18,6 +18,12 @@ class jira_metrics_service
             'to' => Carbon::parse($filters['to'] ?? $filters['to_date'] ?? now()->toDateString())->toDateString(),
             'project_ids' => $this->filterIds($filters['project_ids'] ?? $filters['project_id'] ?? null)->all(),
             'epic_ids' => $this->filterIds($filters['epic_ids'] ?? $filters['epic_id'] ?? null)->all(),
+            'labels' => collect($filters['labels'] ?? [])
+                ->filter(fn ($label): bool => filled($label))
+                ->map(fn ($label): string => (string) $label)
+                ->unique()
+                ->values()
+                ->all(),
             'user_ids' => $this->filterIds($filters['user_ids'] ?? $filters['user_id'] ?? null)->all(),
             'statuses' => collect($filters['statuses'] ?? [])
                 ->filter(fn ($status): bool => filled($status))
@@ -38,6 +44,7 @@ class jira_metrics_service
         $statuses = collect($filters['statuses']);
         $projectIds = collect($filters['project_ids']);
         $epicIds = collect($filters['epic_ids']);
+        $labels = collect($filters['labels']);
         $userIds = collect($filters['user_ids']);
         $usesExplicitStatusFilter = $statuses->isNotEmpty();
         $usesActivityScope = ! $completedOnly;
@@ -56,6 +63,13 @@ class jira_metrics_service
             })
             ->when($projectIds->isNotEmpty(), fn ($query) => $query->whereIn('jira_project_id', $projectIds->all()))
             ->when($epicIds->isNotEmpty(), fn ($query) => $query->whereIn('epic_jira_issue_id', $epicIds->all()))
+            ->when($labels->isNotEmpty(), function ($query) use ($labels): void {
+                $query->where(function ($query) use ($labels): void {
+                    foreach ($labels as $label) {
+                        $query->orWhereJsonContains('labels', $label);
+                    }
+                });
+            })
             ->when($userIds->isNotEmpty(), fn ($query) => $query->whereIn('assignee_jira_user_id', $userIds->all()))
             ->when($statuses->isNotEmpty(), fn ($query) => $query->whereIn('status', $statuses->all()));
         $issues = $issueQuery->orderByRaw('COALESCE(jira_updated_at, jira_created_at)')->get();
@@ -65,6 +79,15 @@ class jira_metrics_service
             ->whereBetween('started_at', [$from, $to])
             ->when($projectIds->isNotEmpty(), fn ($query) => $query->whereHas('issue', fn ($issueQuery) => $issueQuery->whereIn('jira_project_id', $projectIds->all())))
             ->when($epicIds->isNotEmpty(), fn ($query) => $query->whereHas('issue', fn ($issueQuery) => $issueQuery->whereIn('epic_jira_issue_id', $epicIds->all())))
+            ->when($labels->isNotEmpty(), function ($query) use ($labels): void {
+                $query->whereHas('issue', function ($issueQuery) use ($labels): void {
+                    $issueQuery->where(function ($query) use ($labels): void {
+                        foreach ($labels as $label) {
+                            $query->orWhereJsonContains('labels', $label);
+                        }
+                    });
+                });
+            })
             ->when($userIds->isNotEmpty(), fn ($query) => $query->whereIn('jira_user_id', $userIds->all()))
             ->get();
 
@@ -135,7 +158,7 @@ class jira_metrics_service
             ->first();
 
         return [
-            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'project_ids' => $projectIds->all(), 'epic_ids' => $epicIds->all(), 'user_ids' => $userIds->all(), 'statuses' => $statuses->all()],
+            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'project_ids' => $projectIds->all(), 'epic_ids' => $epicIds->all(), 'labels' => $labels->all(), 'user_ids' => $userIds->all(), 'statuses' => $statuses->all()],
             'trace' => [
                 'source' => 'jira_issues',
                 'scope' => $usesActivityScope
@@ -172,6 +195,11 @@ class jira_metrics_service
                 'summary' => $issue->summary,
                 'project' => $issue->project?->project_key ?: 'Sin proyecto',
                 'epic' => $issue->epic?->summary ?: 'Sin epica',
+                'labels' => collect((array) $issue->labels)
+                    ->filter(fn ($label): bool => filled($label))
+                    ->map(fn ($label): string => (string) $label)
+                    ->values()
+                    ->all(),
                 'parent' => $issue->parent?->summary ?: ($issue->epic?->summary ?: 'Sin padre'),
                 'assignee' => $issue->assignee?->display_name ?: 'Sin responsable',
                 'assignee_avatar' => $this->assigneeAvatarUrl($issue->assignee),

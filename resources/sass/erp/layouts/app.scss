@@ -1890,7 +1890,7 @@
         padding: 0 !important;
     }
 
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="range"]):not(.searchable-dropdown__search):not(.crud-current-selected-input),
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="range"]):not(.searchable-dropdown__search):not(.crud-current-selected-input):not(.jira-search-input),
     select,
     .form-control:not(textarea),
     .form-select:not(.searchable-dropdown__native){
@@ -1914,7 +1914,7 @@
         padding: 8px 10px !important;
     }
 
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="range"]):not(.searchable-dropdown__search):not(.crud-current-selected-input):focus,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="range"]):not(.searchable-dropdown__search):not(.crud-current-selected-input):not(.jira-search-input):focus,
     select:focus,
     textarea:focus,
     .form-control:not(textarea):focus,
@@ -1992,4 +1992,56 @@
     .crud-input-container.is-invalid .crud-input-selected-container{
         border-color: $danger !important;
     }
+}
+
+#erp-app-content .pagination .page-link{
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+    margin: 0;
+    min-height: 2rem;
+}
+
+#erp-app-content .pagination .page-link:has(select){
+    box-sizing: border-box;
+    padding: 0 .5rem;
+    position: relative;
+}
+
+#erp-app-content .pagination .page-link:has(select)::after{
+    border-bottom: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    content: "";
+    height: .35rem;
+    pointer-events: none;
+    position: absolute;
+    right: .65rem;
+    top: 50%;
+    transform: translateY(-65%) rotate(45deg);
+    width: .35rem;
+}
+
+#erp-app-content .pagination .page-link:has(select:focus-visible){
+    border-color: $primary;
+    box-shadow: 0 0 0 .15rem rgba(34, 2, 69, .12);
+}
+
+#erp-app-content .pagination .page-link select{
+    appearance: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: inherit;
+    font-size: .75rem;
+    height: 1.5rem !important;
+    line-height: 1;
+    margin: 0 !important;
+    min-height: 1.5rem !important;
+    padding: 0 1.1rem 0 .2rem !important;
+    width: 3.5rem !important;
+}
+
+#erp-app-content .pagination .page-link:has(select:focus-visible) select{
+    outline: 0;
 }

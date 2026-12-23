@@ -265,6 +265,7 @@ class JiraModuleTest extends TestCase
             'issue_type' => 'Story',
             'summary' => 'Trabajo en curso',
             'status' => 'In Progress',
+            'labels' => ['release'],
             'jira_created_at' => '2026-09-06 09:00:00',
             'jira_updated_at' => '2026-09-06 10:00:00',
         ]);
@@ -281,6 +282,24 @@ class JiraModuleTest extends TestCase
         $this->assertSame(1, $updatedMetrics['summary']['completed_issues']);
         $this->assertSame(2, $updatedMetrics['summary']['story_issues']);
         $this->assertSame(4.0, $updatedMetrics['summary']['worklog_hours']);
+
+        $erpLabelMetrics = app(jira_metrics_service::class)->dashboard([
+            'from' => '2026-09-01',
+            'to' => '2026-09-08',
+            'labels' => ['erp'],
+        ]);
+        $this->assertSame(['OPS-1'], collect($erpLabelMetrics['issues'])->pluck('key')->all());
+        $this->assertSame(['erp'], $erpLabelMetrics['issues'][0]['labels']);
+        $this->assertSame(['erp'], $erpLabelMetrics['filters']['labels']);
+        $this->assertSame(2.0, $erpLabelMetrics['summary']['worklog_hours']);
+
+        $multiLabelMetrics = app(jira_metrics_service::class)->dashboard([
+            'from' => '2026-09-01',
+            'to' => '2026-09-08',
+            'labels' => ['erp', 'release'],
+        ]);
+        $this->assertEqualsCanonicalizing(['OPS-1', 'OPS-2'], collect($multiLabelMetrics['issues'])->pluck('key')->all());
+        $this->assertSame(4.0, $multiLabelMetrics['summary']['worklog_hours']);
 
         $filteredMetrics = app(jira_metrics_service::class)->dashboard([
             'from' => '2026-09-01',

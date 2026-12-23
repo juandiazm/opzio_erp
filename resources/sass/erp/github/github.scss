@@ -46,3 +46,66 @@
 @media (max-width: 1180px) { .github-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }.github-executions-layout { grid-template-columns: 1fr; }.github-execution-detail { position: static; } }
 @media (max-width: 850px) { #github-module { padding: 18px 14px 28px; }.github-overview-hero { align-items: flex-start; flex-direction: column; }.github-overview-grid, .github-content-grid, .github-content-grid-narrow, .github-projects-layout { grid-template-columns: 1fr; }.github-project-empty { grid-column: auto; }.github-form-grid { grid-template-columns: 1fr; }.github-field-wide { grid-column: auto; }.github-option-group { grid-template-columns: 1fr; } }
 @media (max-width: 540px) { .github-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.github-metric-card { min-height: 100px; padding: 12px; }.github-metric-card strong { font-size: 1.35rem; }.github-panel { padding: 15px; }.github-panel-heading { flex-direction: column; }.github-filter-row, .github-project-filters { width: 100%; }.github-filter-row input, .github-filter-row select, .github-project-filters .github-search-field, .github-project-filters select { flex-basis: 100%; width: 100%; } }
+
+.github-panel-heading-filters { align-items: stretch; flex-direction: column; gap: 12px; }
+.github-panel-heading-filters > .github-filter-row { flex: 0 0 auto; width: 100%; }
+.github-filter-row { flex-wrap: nowrap; }
+.github-filter-row > input[type="search"] { flex: 1 1 220px; max-width: 360px; min-width: 120px; width: 0; }
+.github-filter-row > select { flex: 0 1 170px; max-width: 220px; min-width: 120px; width: auto; }
+.github-filter-row > .searchable-dropdown { flex: 0 1 180px; max-width: 220px; min-width: 130px; width: 100%; }
+.github-filter-row > .github-more-filters { flex: 0 0 38px; position: relative; }
+.github-filter-row > .github-filter-count { color: var(--github-muted); flex: 0 0 auto; font-size: .72rem; white-space: nowrap; }
+.github-more-filters[open] { z-index: 25; }
+.github-more-filters > summary { align-items: center; background: #fff; border: 1px solid var(--github-line); border-radius: 4px; color: var(--github-muted); cursor: pointer; display: inline-flex; height: 38px; justify-content: center; list-style: none; padding: 0; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; width: 38px; }
+.github-more-filters > summary::-webkit-details-marker { display: none; }
+.github-more-filters > summary::marker { content: ''; }
+.github-more-filters > summary:hover, .github-more-filters > summary:focus-visible { border-color: var(--github-primary); color: var(--github-ink); outline: 0; }
+.github-more-filters > summary:focus-visible { box-shadow: 0 0 0 2px rgba(240, 100, 40, .25); }
+.github-more-filters[open] > summary { background: var(--github-soft); color: var(--github-ink); }
+.github-more-filters-menu { background: #fff; border: 1px solid var(--github-line); box-shadow: 0 8px 24px rgba(17, 20, 24, .16); display: none; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 220px; padding: 14px; position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 32px)); z-index: 30; }
+.github-more-filters[open] .github-more-filters-menu { display: grid; }
+.github-more-filter-field { color: var(--github-muted); display: flex; flex-direction: column; font-size: .72rem; font-weight: 750; gap: 5px; min-width: 0; }
+.github-more-filter-field select { width: 100%; }
+.github-project-filters { display: grid; flex-wrap: nowrap; grid-template-columns: minmax(0, 1fr) 130px; }
+.github-project-filters .github-search-field { flex: none; min-width: 0; width: 100%; }
+.github-project-filters .github-search-field input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.github-project-filters select { flex: none; min-width: 0; width: 100%; }
+
+@media (max-width: 540px) {
+    .github-filter-row.github-list-filters { flex-wrap: wrap; }
+    .github-filter-row.github-list-filters > input[type="search"], .github-filter-row.github-list-filters > select { flex: 1 1 140px; max-width: none; min-width: 0; width: auto; }
+    .github-filter-row.github-list-filters > .searchable-dropdown { flex: 1 1 140px; max-width: none; min-width: 120px; width: auto; }
+    .github-filter-row.github-list-filters > .github-filter-count { margin-left: auto; }
+    .github-project-filters { grid-template-columns: minmax(0, 1fr) 120px; }
+    .github-project-filters .github-search-field, .github-project-filters select { flex-basis: auto; width: 100%; }
+}
+
+.github-pagination { border-top: 0; gap: 0; margin: 14px 0 0; padding: 0; }
+.github-pagination .page-item { cursor: pointer; }
+.github-pagination .page-item.disabled { cursor: default; }
+.github-pagination .page-link { cursor: pointer; }
+.github-pagination .github-pagination-size .page-link { padding: .375rem .5rem; }
+.github-approval-status-message { margin: 0 0 10px; min-height: 0; }
+.github-approval-status-message:empty { display: none; }
+.github-approval-actions { text-align: right; white-space: nowrap; }
+.github-status-discarded { background: var(--github-soft); color: var(--github-muted); }
+
+.github-pagination { border-top: 0; gap: 0; margin: 14px 0 0; padding: 0; }
+.github-pagination .page-item { cursor: pointer; }
+.github-pagination .page-item.disabled { cursor: default; }
+.github-pagination .page-link { cursor: pointer; }
+.github-pagination .github-pagination-size .page-link { padding: .375rem .5rem; }
+.github-pagination .github-pagination-size select { cursor: pointer; }
+.github-status-discarded { background: #eef1f3; color: var(--github-muted); }
+.github-approval-status-message { margin: 0 0 10px; min-height: 0; }
+.github-approval-status-message:empty { display: none; }
+.github-approval-actions { text-align: right; white-space: nowrap; }
+#github-module .github-approval-discard-button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 0; box-shadow: none; color: var(--github-muted); cursor: pointer; display: inline-flex; height: 32px; justify-content: center; min-height: 32px; min-width: 32px; padding: 0; width: 32px; }
+#github-module .github-approval-discard-button:hover,
+#github-module .github-approval-discard-button:active { background: transparent; border: 0; box-shadow: none; color: var(--github-red); }
+#github-module .github-approval-discard-button:focus-visible { color: var(--github-red); outline: 2px solid var(--github-red); outline-offset: 2px; }
+#github-module .github-approval-discard-button i { font-size: .95rem; line-height: 1; transition: none; }
+
+.github-attention-row { align-items: center; border-bottom: 1px solid var(--github-line); display: flex; gap: 8px; }
+.github-attention-row:last-child { border-bottom: 0; }
+.github-attention-row > .github-attention-item { border-bottom: 0; flex: 1 1 0; min-width: 0; width: auto; }

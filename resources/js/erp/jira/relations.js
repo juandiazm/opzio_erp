@@ -42,10 +42,10 @@ function selectedValues(container, selector) {
 	return [...container.querySelectorAll(`${selector}:checked`)].map((input) => input.value);
 }
 
-function renderChoiceList(container, items, selectedIds, type, emptyText) {
+function renderChoiceList(container, items, selectedIds, type, emptyState) {
 	const selected = new Set((selectedIds || []).map(String));
 	if (!items.length) {
-		container.innerHTML = `<div class="jira-relations-empty"><i class="fa-light fa-folder-open"></i><span>${escapeHtml(emptyText)}</span></div>`;
+		container.innerHTML = `<div class="jira-relations-empty" role="status"><i class="${escapeHtml(emptyState.icon)}" aria-hidden="true"></i><strong>${escapeHtml(emptyState.title)}</strong><span>${escapeHtml(emptyState.description)}</span></div>`;
 		return;
 	}
 	const orderedItems = [...items].sort((left, right) => {
@@ -62,11 +62,36 @@ function renderChoiceList(container, items, selectedIds, type, emptyText) {
 	}).join('');
 }
 
-function filterChoices(container, value) {
+function filterChoices(container, value, itemType) {
 	const query = String(value || '').trim().toLowerCase();
-	container?.querySelectorAll('[data-choice-card]').forEach((card) => {
+	const cards = [...container.querySelectorAll('[data-choice-card]')];
+	if (!cards.length) return;
+
+	let visibleCount = 0;
+	cards.forEach((card) => {
 		card.hidden = query !== '' && !card.dataset.searchText.includes(query);
+		if (!card.hidden) visibleCount += 1;
 	});
+
+	let emptyState = container.querySelector('[data-choice-filter-empty]');
+	if (query === '' || visibleCount > 0) {
+		emptyState?.remove();
+		return;
+	}
+
+	if (!emptyState) {
+		emptyState = document.createElement('div');
+		emptyState.className = 'jira-relations-empty';
+		emptyState.dataset.choiceFilterEmpty = 'true';
+		emptyState.setAttribute('role', 'status');
+		const icon = document.createElement('i');
+		icon.className = 'fa-light fa-magnifying-glass';
+		icon.setAttribute('aria-hidden', 'true');
+		const message = document.createElement('span');
+		emptyState.append(icon, message);
+		container.append(emptyState);
+	}
+	emptyState.querySelector('span').textContent = `No hay ${itemType} que coincidan con "${query}". Prueba otra búsqueda.`;
 }
 
 export async function initializeJiraRelations(root) {
@@ -76,7 +101,9 @@ export async function initializeJiraRelations(root) {
 	const employeeSearch = root.querySelector('[data-jira-employee-search]');
 	const employeeCount = root.querySelector('[data-jira-employee-count]');
 	const epicForm = root.querySelector('[data-jira-epic-relation-form]');
-	if (!contextSelect || !projectForm || !employeeList || !epicForm || root.dataset.jiraRelationsInitialized === 'true') return;
+	const relationsGrid = root.querySelector('[data-jira-relations-grid]');
+	const contextHint = root.querySelector('[data-jira-context-hint]');
+	if (!contextSelect || !projectForm || !employeeList || !epicForm || !relationsGrid || !contextHint || root.dataset.jiraRelationsInitialized === 'true') return;
 	root.dataset.jiraRelationsInitialized = 'true';
 
 	const projectWorkspace = root.querySelector('[data-jira-project-workspace]');
@@ -84,6 +111,13 @@ export async function initializeJiraRelations(root) {
 	const projectIdInput = projectForm.querySelector('[data-jira-project-id]');
 	const epicIdInput = epicForm.querySelector('[data-jira-epic-id]');
 	const projectById = () => new Map((relationData?.projects || []).map((project) => [String(project.id), project]));
+	let licenseDraftIds = new Set();
+	const sameValues = (left, right) => {
+		const normalizedLeft = [...new Set(left.map(String))].sort();
+		const normalizedRight = [...new Set(right.map(String))].sort();
+		return normalizedLeft.length === normalizedRight.length
+			&& normalizedLeft.every((value, index) => value === normalizedRight[index]);
+	};
 
 	const clientList = projectForm.querySelector('[data-jira-client-list]');
 	const licenseList = projectForm.querySelector('[data-jira-license-list]');
@@ -100,15 +134,31 @@ export async function initializeJiraRelations(root) {
 		const licenses = selectedValues(projectForm, '[data-relation-choice="license"]');
 		clientCount.textContent = `${clients.length} seleccionado${clients.length === 1 ? '' : 's'}`;
 		licenseCount.textContent = `${licenses.length} seleccionada${licenses.length === 1 ? '' : 's'}`;
-		projectSaveState.textContent = clients.length || licenses.length ? 'Cambios listos para guardar' : 'Sin relaciones';
+		const project = projectById().get(String(contextSelect.value));
+		const hasChanges = project && (
+			!sameValues(clients, project.client_ids)
+			|| !sameValues(licenses, project.license_ids)
+		);
+		projectSaveState.textContent = hasChanges ? 'Cambios sin guardar' : 'Sin cambios';
 	};
 
-	const renderLicenseChoices = (project) => {
+	const renderLicenseChoices = (project, resetDraft = false) => {
+		if (resetDraft) licenseDraftIds = new Set((project?.license_ids || []).map(String));
 		const clientIds = selectedValues(projectForm, '[data-relation-choice="client"]');
 		const available = (relationData?.licenses || []).filter((license) => clientIds.includes(String(license.client_id)));
-		const existing = project?.license_ids || [];
-		const selected = existing.filter((id) => available.some((license) => String(license.id) === String(id)));
-		renderChoiceList(licenseList, available, selected, 'license', 'Selecciona primero uno o más clientes.');
+		const selected = [...licenseDraftIds].filter((id) => available.some((license) => String(license.id) === id));
+		const emptyState = clientIds.length
+			? {
+				icon: 'fa-light fa-layer-group',
+				title: 'Sin licencias disponibles',
+				description: 'Verifica que los clientes seleccionados tengan licencias disponibles en el ERP.',
+			}
+			: {
+				icon: 'fa-light fa-circle-info',
+				title: 'Selecciona primero un cliente',
+				description: 'Las licencias de los clientes que elijas aparecerán aquí.',
+			};
+		renderChoiceList(licenseList, available, selected, 'license', emptyState);
 		licenseSearch.value = '';
 		updateCounts();
 	};
@@ -138,7 +188,10 @@ export async function initializeJiraRelations(root) {
 		}).sort((left, right) => left.name.localeCompare(right.name, 'es', {sensitivity: 'base'}));
 		employeeCount.textContent = `${mappingByEmployee.size} asignado${mappingByEmployee.size === 1 ? '' : 's'}`;
 		if (!employees.length) {
-			employeeList.innerHTML = '<tr><td colspan="3" class="jira-empty">No hay empleados que coincidan con la búsqueda.</td></tr>';
+			const message = normalizedQuery
+				? `No hay empleados que coincidan con "${String(query).trim()}". Prueba otra búsqueda.`
+				: 'No hay empleados disponibles para asignar.';
+			employeeList.innerHTML = `<tr><td colspan="3" class="jira-empty jira-employee-empty" role="status"><i class="fa-light fa-users" aria-hidden="true"></i><span>${escapeHtml(message)}</span></td></tr>`;
 			return;
 		}
 		employeeList.innerHTML = employees.map((employee) => {
@@ -149,20 +202,39 @@ export async function initializeJiraRelations(root) {
 	};
 
 	const renderProject = () => {
+		const projects = relationData?.projects || [];
 		const project = projectById().get(String(contextSelect.value));
 		const selected = Boolean(project);
+		const hasProjects = projects.length > 0;
+		contextSelect.disabled = !hasProjects;
+		contextSelect.options[0].textContent = hasProjects
+			? 'Selecciona un proyecto sincronizado'
+			: 'No hay proyectos sincronizados';
+		contextHint.querySelector('span').textContent = hasProjects
+			? 'Elige un proyecto sincronizado para relacionar clientes, licencias y épicas.'
+			: 'Ve a Configuración para conectar Jira y sincronizar proyectos.';
+		relationsGrid.classList.toggle('has-selected-project', selected);
 		projectWorkspace.hidden = !selected;
 		epicWorkspace.hidden = !selected;
 		contextSummary.hidden = !selected;
+		contextHint.hidden = selected;
 		contextState.textContent = selected ? project.project_key : 'Sin seleccionar';
-		if (!selected) return;
+		if (!selected) {
+			projectIdInput.value = '';
+			return;
+		}
 		contextSummary.querySelector('[data-jira-context-name]').textContent = `${project.project_key} · ${project.name}`;
 		contextSummary.querySelector('[data-jira-context-clients]').textContent = project.client_ids.length;
 		contextSummary.querySelector('[data-jira-context-licenses]').textContent = project.license_ids.length;
 		contextSummary.querySelector('[data-jira-context-epics]').textContent = (relationData.epics || []).filter((epic) => String(epic.jira_project_id) === String(project.id)).length;
 		projectIdInput.value = project.id;
-		renderChoiceList(clientList, relationData.clients, project.client_ids, 'client', 'No hay clientes activos en el ERP.');
-		renderLicenseChoices(project);
+		clientSearch.value = '';
+		renderChoiceList(clientList, relationData.clients, project.client_ids, 'client', {
+			icon: 'fa-light fa-users',
+			title: 'No hay clientes disponibles',
+			description: 'No hay clientes activos en el ERP para relacionar.',
+		});
+		renderLicenseChoices(project, true);
 		renderEpics(project);
 	};
 
@@ -172,9 +244,15 @@ export async function initializeJiraRelations(root) {
 		clientList.addEventListener('change', (event) => {
 			if (event.target.matches('[data-relation-choice="client"]')) renderLicenseChoices(projectById().get(String(contextSelect.value)));
 		});
-		licenseList.addEventListener('change', updateCounts);
-		clientSearch.addEventListener('input', () => filterChoices(clientList, clientSearch.value));
-		licenseSearch.addEventListener('input', () => filterChoices(licenseList, licenseSearch.value));
+		licenseList.addEventListener('change', (event) => {
+			const input = event.target;
+			if (!input.matches('[data-relation-choice="license"]')) return;
+			if (input.checked) licenseDraftIds.add(String(input.value));
+			else licenseDraftIds.delete(String(input.value));
+			updateCounts();
+		});
+		clientSearch.addEventListener('input', () => filterChoices(clientList, clientSearch.value, 'clientes'));
+		licenseSearch.addEventListener('input', () => filterChoices(licenseList, licenseSearch.value, 'licencias'));
 		employeeSearch.addEventListener('input', () => renderEmployeeRows(employeeSearch.value));
 		employeeList.addEventListener('change', async (event) => {
 			const select = event.target.closest('[data-employee-id]');

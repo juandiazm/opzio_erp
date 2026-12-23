@@ -1,0 +1,73 @@
+.jira-filter-bar > .btn { align-items: center; display: inline-flex; flex: 0 0 38px; gap: 0; height: 38px; justify-content: center; padding: 0; width: 38px; }
+
+.jira-filter-bar { align-items: end; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.jira-filter-bar > .jira-field { flex: 1 1 125px; min-width: 110px; }
+.jira-filter-bar > .jira-more-filters { align-self: end; flex: 0 0 38px; position: relative; }
+.jira-filter-bar > .jira-field:has(.jira-multiselect) { position: relative; z-index: 4; }
+.jira-filter-bar > .jira-field:has(.jira-multiselect.is-open) { z-index: 20; }
+.jira-more-filters[open] { z-index: 25; }
+.jira-more-filters-toggle { align-items: center; background: #ffffff; border: 1px solid var(--jira-line); border-radius: 3px; color: var(--jira-muted); cursor: pointer; display: inline-flex; height: 38px; justify-content: center; list-style: none; padding: 0; width: 38px; }
+.jira-more-filters-toggle::-webkit-details-marker { display: none; }
+.jira-more-filters-toggle::marker { content: ''; }
+.jira-more-filters-toggle:hover, .jira-more-filters-toggle:focus-visible { border-color: var(--jira-primary); color: var(--jira-primary); outline: 0; }
+.jira-more-filters-toggle:focus-visible { box-shadow: 0 0 0 2px rgba(136, 95, 174, .18); }
+.jira-more-filters[open] > .jira-more-filters-toggle { background: rgba(136, 95, 174, .08); color: var(--jira-primary); }
+.jira-more-filters-menu { background: var(--jira-surface); border: 1px solid var(--jira-line); border-radius: 6px; box-shadow: 0 8px 24px rgba(34, 2, 69, .16); display: none; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 220px; padding: 14px; position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 32px)); z-index: 30; }
+.jira-more-filters[open] .jira-more-filters-menu { display: grid; }
+.jira-more-filter-field { margin: 0; min-width: 0; }
+.jira-more-filters-menu > .jira-field:has(.jira-multiselect) { position: relative; z-index: 4; }
+.jira-more-filters-menu > .jira-field:has(.jira-multiselect.is-open) { z-index: 20; }
+.jira-filter-submit i { margin: 0; }
+.jira-multiselect { min-width: 0; position: relative; width: 100%; }
+.jira-multiselect__native { border: 0 !important; clip: rect(0 0 0 0) !important; height: 1px !important; margin: -1px !important; opacity: 0 !important; overflow: hidden !important; padding: 0 !important; pointer-events: none !important; position: absolute !important; width: 1px !important; }
+.jira-multiselect__trigger { align-items: center; background: #ffffff; border: 1px solid var(--jira-line); border-radius: 3px; color: var(--jira-ink); cursor: pointer; display: flex; font-size: .9rem; gap: 7px; justify-content: flex-start; min-height: 38px; padding: 8px 10px; text-align: left; width: 100%; }
+.jira-multiselect__trigger:hover, .jira-multiselect__trigger:focus-visible { border-color: var(--jira-primary); box-shadow: 0 0 0 2px rgba(136, 95, 174, .1); outline: 0; }
+.jira-multiselect__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jira-multiselect__text.is-placeholder { color: var(--jira-muted); }
+.jira-multiselect__count { align-items: center; background: var(--jira-primary); border-radius: 10px; color: #ffffff; display: inline-flex; flex: 0 0 auto; font-size: .68rem; font-weight: 800; justify-content: center; min-width: 20px; padding: 2px 6px; }
+.jira-multiselect__icon { color: var(--jira-muted); flex: 0 0 auto; margin-left: auto; transition: transform 150ms ease; }
+.jira-multiselect.is-open .jira-multiselect__icon { transform: rotate(180deg); }
+.jira-multiselect__panel { background: #ffffff; border: 1px solid var(--jira-line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .14); left: 0; min-width: 100%; overflow: hidden; position: absolute; top: calc(100% + 4px); z-index: 1050; }
+.jira-multiselect__panel--portal { max-width: calc(100vw - 16px); min-width: 0; position: fixed; z-index: 10050; }
+.jira-multiselect__search-wrapper { align-items: center; border-bottom: 1px solid var(--jira-line); display: flex; gap: 8px; padding: 8px 10px; }
+.jira-multiselect__search-icon { color: var(--jira-muted); flex: 0 0 auto; font-size: .78rem; }
+.jira-multiselect__search { background: transparent; border: 0 !important; box-shadow: none !important; color: var(--jira-ink); font-size: .82rem; min-height: 28px !important; outline: 0; padding: 4px 0 !important; width: 100%; }
+.jira-multiselect__actions { border-bottom: 1px solid var(--jira-line); display: flex; gap: 4px; justify-content: space-between; padding: 6px 8px; }
+.jira-multiselect__action { background: transparent; border: 0; color: var(--jira-primary); cursor: pointer; font-size: .72rem; font-weight: 700; padding: 4px 5px; }
+.jira-multiselect__action:hover, .jira-multiselect__action:focus-visible { color: var(--jira-primary-hover); outline: 0; text-decoration: underline; }
+.jira-multiselect__action i { margin-right: 4px; }
+.jira-multiselect__options { list-style: none; margin: 0; max-height: 220px; overflow-y: auto; padding: 4px 0; }
+.jira-multiselect__option { align-items: center; background: transparent; border: 0; color: var(--jira-ink); cursor: pointer; display: flex; font-size: .82rem; gap: 9px; padding: 8px 10px; text-align: left; width: 100%; }
+.jira-multiselect__option:hover, .jira-multiselect__option:focus-visible, .jira-multiselect__option[aria-selected="true"] { background: rgba(136, 95, 174, .08); outline: 0; }
+.jira-multiselect__check { align-items: center; border: 1px solid #bdbdbd; color: #ffffff; display: inline-flex; flex: 0 0 17px; height: 17px; justify-content: center; }
+.jira-multiselect__option[aria-selected="true"] .jira-multiselect__check { background: var(--jira-primary); border-color: var(--jira-primary); }
+.jira-multiselect__check i { display: none; font-size: .65rem; }
+.jira-multiselect__option[aria-selected="true"] .jira-multiselect__check i { display: block; }
+.jira-multiselect__empty { color: var(--jira-muted); font-size: .78rem; padding: 12px; text-align: center; }
+.jira-metric-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.jira-metric-grid article { background: var(--jira-surface); border: 1px solid var(--jira-line); min-height: 112px; padding: 15px; }
+.jira-metric-grid span, .jira-metric-grid small { color: var(--jira-muted); display: block; font-size: .75rem; }
+.jira-metric-grid strong { color: var(--jira-ink); display: block; font-size: 1.65rem; margin: 14px 0 5px; }
+.jira-project-pie-panel canvas { max-height: 300px; }
+.jira-epic-doughnut-panel canvas { max-height: 300px; }
+.jira-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.jira-chart-panel canvas { max-height: 280px; }
+.jira-issue-hours-input { background: #ffffff; border: 1px solid var(--jira-line); border-radius: 3px; color: var(--jira-ink); font-size: .8rem; min-height: 30px; padding: 4px 6px; width: 88px; }
+.jira-issue-hours-input:focus { border-color: var(--jira-primary); box-shadow: 0 0 0 2px rgba(136, 95, 174, .12); outline: 0; }
+.jira-assignee { align-items: center; display: inline-flex; gap: 8px; min-width: 150px; }
+.jira-assignee img { border: 1px solid var(--jira-line); border-radius: 50%; flex: 0 0 28px; height: 28px; object-fit: cover; width: 28px; }
+.jira-label-list { display: flex; flex-wrap: wrap; gap: 4px; min-width: 110px; }
+.jira-label-chip { background: rgba(136, 95, 174, .08); border-radius: 3px; color: var(--jira-primary); display: inline-flex; font-size: .68rem; padding: 2px 6px; white-space: nowrap; }
+.jira-table-pagination { margin-top: 12px; }
+.jira-table-pagination .page-link { min-width: 32px; text-align: center; }
+.jira-table-pagination .page-item:not(.disabled) .page-link { cursor: pointer; }
+.jira-table-pagination select { background: transparent; border: 0; color: inherit; font-size: 12px; }@media (max-width: 1100px) {
+.jira-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}@media (max-width: 760px) {
+.jira-chart-grid { grid-template-columns: 1fr; }
+.jira-filter-bar > .jira-field { flex-basis: calc(50% - 4px); min-width: 0; }
+ .jira-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+    .jira-filter-bar > .jira-field { flex-basis: 100%; }
+}

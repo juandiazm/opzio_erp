@@ -122,6 +122,28 @@ class github_controller extends ai_development_controller
         }
     }
 
+    public function discard_approval(Request $request, int $approval, jira_automation_service $service): JsonResponse
+    {
+        try {
+            $data = $request->validate([
+                'reason' => ['nullable', 'string', 'max:1000'],
+            ]);
+            $record = $service->discardUnstartedApproval(
+                $approval,
+                data_get(session('user'), 'id'),
+                $data['reason'] ?? null,
+            );
+
+            return response()->json([
+                'status' => 1,
+                'message' => 'Historia descartada antes de iniciar el flujo de GitHub.',
+                'data' => ['approval_id' => $record->id, 'status' => $record->status],
+            ]);
+        } catch (Throwable $exception) {
+            return response()->json(['status' => 0, 'message' => $exception->getMessage()], 422);
+        }
+    }
+
     private function safeContext(array $context): array
     {
         unset($context['token'], $context['api_token'], $context['credentials'], $context['secret'], $context['authorization']);

@@ -463,6 +463,23 @@ function renderIssuesTable(root, issues, requestedPage, requestedPerPage = issue
 			row.append(cell);
 		});
 
+		const labelsCell = document.createElement('td');
+		const issueLabels = Array.isArray(issue.labels) ? issue.labels.filter((label) => String(label).trim() !== '') : [];
+		if (issueLabels.length) {
+			const labelList = document.createElement('div');
+			labelList.className = 'jira-label-list';
+			issueLabels.forEach((label) => {
+				const chip = document.createElement('span');
+				chip.className = 'jira-label-chip';
+				chip.textContent = String(label);
+				labelList.append(chip);
+			});
+			labelsCell.append(labelList);
+		} else {
+			labelsCell.textContent = '-';
+		}
+		row.append(labelsCell);
+
 		const assigneeCell = document.createElement('td');
 		const assignee = document.createElement('span');
 		assignee.className = 'jira-assignee';
@@ -505,7 +522,7 @@ function renderIssuesTable(root, issues, requestedPage, requestedPerPage = issue
 		row.append(resolvedCell);
 		body.append(row);
 	});
-	if (!pageIssues.length) body.innerHTML = '<tr><td colspan="10" class="jira-empty">No hay elementos Jira en el rango.</td></tr>';
+	if (!pageIssues.length) body.innerHTML = '<tr><td colspan="11" class="jira-empty">No hay elementos Jira en el rango.</td></tr>';
 	renderIssuePagination(
 		pagination,
 		currentPage,
@@ -583,6 +600,14 @@ export async function initializeJiraDashboard(root) {
 		selectedLabel: 'epicas seleccionadas',
 		itemLabel: 'epicas',
 	});
+	initializeJiraMultiSelect(form.querySelector('[data-jira-label-filter]'), {
+		placeholder: 'Todos los labels',
+		searchPlaceholder: 'Buscar label...',
+		searchAriaLabel: 'Buscar labels',
+		emptyText: 'Sin labels coincidentes',
+		selectedLabel: 'labels seleccionados',
+		itemLabel: 'labels',
+	});
 	initializeJiraMultiSelect(form.querySelector('[data-jira-user-filter]'), {
 		placeholder: 'Todos los usuarios',
 		searchPlaceholder: 'Buscar usuario...',
@@ -611,7 +636,9 @@ export async function initializeJiraDashboard(root) {
 	try {
 		const catalog = await (await fetch('/admin/jira/relations/data', {headers: {'Accept': 'application/json'}})).json();
 		const epics = catalog.data?.epics || [];
+		const labels = catalog.data?.labels || [];
 		const epicSelect = form.querySelector('[data-jira-epic-native]');
+		const labelSelect = form.querySelector('[data-jira-label-native]');
 		const projectSelect = form.querySelector('[data-jira-project-native]');
 		const populateEpics = () => {
 			const selectedProjects = new Set(Array.from(projectSelect.selectedOptions).map((option) => String(option.value)));
@@ -626,8 +653,25 @@ export async function initializeJiraDashboard(root) {
 			});
 			epicSelect.dispatchEvent(new Event('change', {bubbles: true}));
 		};
+		const populateLabels = () => {
+			const selectedProjects = new Set(Array.from(projectSelect.selectedOptions).map((option) => String(option.value)));
+			const selectedLabels = new Set(Array.from(labelSelect.selectedOptions).map((option) => String(option.value)));
+			labelSelect.innerHTML = '';
+			labels
+				.filter((item) => selectedProjects.size === 0 || (item.jira_project_ids || []).some((projectId) => selectedProjects.has(String(projectId))))
+				.forEach((item) => {
+					const option = document.createElement('option');
+					option.value = item.label;
+					option.textContent = item.label;
+					option.selected = selectedLabels.has(String(item.label));
+					labelSelect.append(option);
+				});
+			labelSelect.dispatchEvent(new Event('change', {bubbles: true}));
+		};
 		projectSelect.addEventListener('change', populateEpics);
+		projectSelect.addEventListener('change', populateLabels);
 		populateEpics();
+		populateLabels();
 	} catch (error) { setStatus(status, error.message, 'error'); }
 	let issues = [];
 	const load = async () => {
@@ -694,8 +738,9 @@ export async function initializeJiraDashboard(root) {
 		if (!deselect) {
 			const projectSelect = form.querySelector('[data-jira-project-native]');
 			const epicSelect = form.querySelector('[data-jira-epic-native]');
+			const labelSelect = form.querySelector('[data-jira-label-native]');
 			const statusSelect = form.querySelector('[data-jira-status-native]');
-			[projectSelect, epicSelect, statusSelect].forEach((select) => {
+			[projectSelect, epicSelect, labelSelect, statusSelect].forEach((select) => {
 				Array.from(select.options).forEach((option) => { option.selected = false; });
 				select.dispatchEvent(new Event('change', {bubbles: true}));
 			});

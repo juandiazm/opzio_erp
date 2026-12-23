@@ -4,6 +4,7 @@ namespace App\traits;
 
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 use Carbon\Carbon;
 
 use App\Models\client;
@@ -154,6 +155,22 @@ trait nini_integration_trait
             }
         }
 
+        if (!\is_string($data['company_nit']) && !\is_int($data['company_nit'])) {
+            return [
+                'status' => 0,
+                'message' => 'El NIT debe ser un texto o número entero',
+                'data' => null,
+            ];
+        }
+
+        if ($this->NiniIntegration_CleanNit((string) $data['company_nit']) === '') {
+            return [
+                'status' => 0,
+                'message' => 'El NIT debe contener al menos un número',
+                'data' => null,
+            ];
+        }
+
         if (array_key_exists('generate_electronic_invoice', $data) && !is_bool($data['generate_electronic_invoice'])) {
             return [
                 'status' => 0,
@@ -201,12 +218,18 @@ trait nini_integration_trait
         $response = ['status' => 0, 'message' => '', 'data' => null];
 
         try {
-            $nit = $this->NiniIntegration_CleanNit($data['company_nit']);
+            $originalNit = trim((string) $data['company_nit']);
+            $nit = $this->NiniIntegration_CleanNit($originalNit);
 
-            // Try to find existing client by identification (NIT)
-            $client = client::where('identification', $nit)
-                ->orWhere('identification', $data['company_nit']) // Try with original format too
-                ->first();
+            if ($nit === '') {
+                return [
+                    'status' => 0,
+                    'message' => 'El NIT debe contener al menos un número',
+                    'data' => null,
+                ];
+            }
+
+            $client = $this->NiniIntegration_FindExistingClient($nit, $originalNit);
 
             if ($client) {
                 info('NiniIntegration: Found existing client ID ' . $client->id . ' for NIT ' . $nit);
@@ -234,16 +257,13 @@ trait nini_integration_trait
             // Parse name and lastname from company name
             $nameParts = $this->NiniIntegration_ParseCompanyName($legalName);
 
-            // Determine identification type (NIT if has '-', else cédula)
-            $identificationType = strpos($data['company_nit'], '-') !== false ? 0 : 1;
-
             // Create client record
             $client = new client();
             $client->unique_id = strtoupper(Str::uuid()->toString());
             $client->name = $nameParts['name'];
             $client->lastname = $nameParts['lastname'];
             $client->email = $email ?? 'nini-' . $nit . '@nocliente.com';
-            $client->identification_type = $identificationType;
+            $client->identification_type = 0;
             $client->identification = $nit;
             $client->country_id = 1; // Colombia
             $client->address = $address;
@@ -256,25 +276,30 @@ trait nini_integration_trait
             $client->active = 1;
             $client->electronic_invoice = 1;
 
-            // Create client in Siigo
-            $siigoResponse = $this->SiigoNew_AddClient(
-                $nit,
-                trim($nameParts['name']) ?: 'N/A',
-                trim($nameParts['lastname']) ?: 'N/A',
-                $client->email,
-                $client->phone ?: '0000000',
-                $client->address ?: 'Sin dirección',
-                true // IVAMandatory
-            );
+            try {
+                $client->save();
+            } catch (QueryException $e) {
+                $existingClient = client::where('identification', $nit)
+                    ->lockForUpdate()
+                    ->first();
 
-            if ($siigoResponse['status'] == 1 && !empty($siigoResponse['data']['id'])) {
-                $client->siigo_id = $siigoResponse['data']['id'];
-            } else {
-                info('NiniIntegration: Warning - could not create client in Siigo: ' . json_encode($siigoResponse));
-                // Continue anyway — Siigo invoice might fail later but client can still be created
+                if (!$existingClient) {
+                    throw $e;
+                }
+
+                info('NiniIntegration: Reusing client ID ' . $existingClient->id . ' after concurrent creation for NIT ' . $nit);
+
+                if (empty($existingClient->siigo_id)) {
+                    $this->NiniIntegration_EnsureClientInSiigo($existingClient);
+                }
+
+                $response['status'] = 1;
+                $response['message'] = 'Cliente existente encontrado';
+                $response['data'] = $existingClient;
+                return $response;
             }
 
-            $client->save();
+            $this->NiniIntegration_EnsureClientInSiigo($client);
 
             info('NiniIntegration: Created client ID ' . $client->id . ' for NIT ' . $nit);
 
@@ -290,6 +315,68 @@ trait nini_integration_trait
         return $response;
     }
 
+    private function NiniIntegration_FindExistingClient(string $nit, string $originalNit): ?client
+    {
+        $originalNit = trim($originalNit);
+        $inputDigits = preg_replace('/\D+/', '', $originalNit) ?? '';
+        $verificationDigit = $this->NiniIntegration_CalculateNitVerificationDigit($nit);
+        $nitWithVerificationDigit = $verificationDigit === null ? null : $nit . $verificationDigit;
+
+        $identificationCandidates = [
+            $nit,
+            $originalNit,
+            $inputDigits,
+            $verificationDigit === null ? null : $nit . '-' . $verificationDigit,
+            $nitWithVerificationDigit,
+        ];
+        $identificationCandidates = array_values(array_unique(array_filter(
+            $identificationCandidates,
+            static function ($candidate) {
+                return $candidate !== null && $candidate !== '';
+            }
+        )));
+
+        $normalizedCandidates = [
+            $nit,
+            $inputDigits,
+            $nitWithVerificationDigit,
+        ];
+        $normalizedCandidates = array_values(array_unique(array_filter(
+            $normalizedCandidates,
+            static function ($candidate) {
+                return $candidate !== null && $candidate !== '';
+            }
+        )));
+
+        $normalizedIdentification = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(identification, '.', ''), '-', ''), ' ', ''), '/', ''), ',', ''), CHAR(9), '')";
+
+        $query = client::query()
+            ->where(function ($query) use ($identificationCandidates, $normalizedIdentification, $normalizedCandidates, $nit) {
+                $query->whereIn('identification', $identificationCandidates)
+                    ->orWhereIn(DB::raw($normalizedIdentification), $normalizedCandidates);
+
+                if (\strlen($nit) >= 8 && \strlen($nit) <= 9) {
+                    $query->orWhere(function ($query) use ($normalizedIdentification, $nit) {
+                        $query->whereRaw('LENGTH(' . $normalizedIdentification . ') = ?', [\strlen($nit) + 1])
+                            ->whereRaw('SUBSTR(' . $normalizedIdentification . ', 1, ?) = ?', [\strlen($nit), $nit])
+                            ->where(function ($query) {
+                                $query->where('identification_type', 0)
+                                    ->orWhere('description', 'LIKE', 'Cliente creado automáticamente desde Nini P.O.S.%');
+                            });
+                    });
+                }
+            });
+
+        return $query
+            // Prefer manually maintained records over historical Nini-created duplicates.
+            ->orderByRaw('CASE WHEN description LIKE ? THEN 1 ELSE 0 END', ['Cliente creado automáticamente desde Nini P.O.S.%'])
+            ->orderByRaw('CASE WHEN identification_type = 0 THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN identification = ? THEN 0 ELSE 1 END', [$nit])
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
     /**
      * Ensure client exists in Siigo (for existing clients missing siigo_id)
      */
@@ -297,7 +384,7 @@ trait nini_integration_trait
     {
         try {
             $siigoResponse = $this->SiigoNew_AddClient(
-                $client->identification,
+                $this->NiniIntegration_FormatNitForSiigo((string) $client->identification),
                 trim($client->name) ?: 'N/A',
                 trim($client->lastname) ?: 'N/A',
                 $client->email ?? 'sin-email@temp.com',
@@ -546,16 +633,56 @@ trait nini_integration_trait
     /* ==================== Helpers ==================== */
 
     /**
-     * Clean NIT to a standard format (remove verification digit)
+     * Normalize a Colombian NIT to its base number without a trailing verification digit.
      */
     private function NiniIntegration_CleanNit(string $nit): string
     {
-        // Remove spaces
         $nit = trim($nit);
-        
-        // If has dash (NIT format like 900123456-1), keep full format for search
-        // but also store the base number
-        return $nit;
+        $digits = preg_replace('/\D+/', '', $nit) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (preg_match('/-\s*\d\s*$/', $nit) === 1 || \strlen($digits) === 10) {
+            return substr($digits, 0, -1);
+        }
+
+        return $digits;
+    }
+
+    private function NiniIntegration_FormatNitForSiigo(string $nit): string
+    {
+        $baseNit = $this->NiniIntegration_CleanNit($nit);
+        $verificationDigit = $this->NiniIntegration_CalculateNitVerificationDigit($baseNit);
+
+        if ($baseNit === '' || $verificationDigit === null) {
+            return $baseNit;
+        }
+
+        return $baseNit . '-' . $verificationDigit;
+    }
+
+    private function NiniIntegration_CalculateNitVerificationDigit(string $nit): ?string
+    {
+        if ($nit === '' || preg_match('/^\d+$/', $nit) !== 1) {
+            return null;
+        }
+
+        $weights = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
+        $digits = str_split(strrev($nit));
+
+        if (\count($digits) > \count($weights)) {
+            return null;
+        }
+
+        $sum = 0;
+        foreach ($digits as $position => $digit) {
+            $sum += (int) $digit * $weights[$position];
+        }
+
+        $remainder = $sum % 11;
+        return (string) ($remainder < 2 ? $remainder : 11 - $remainder);
     }
 
     /**

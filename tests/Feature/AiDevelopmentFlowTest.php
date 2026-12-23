@@ -126,6 +126,59 @@ class AiDevelopmentFlowTest extends TestCase
         $this->assertTrue($configuration->refresh()->enabled);
     }
 
+    public function test_pending_approval_can_be_discarded_before_github_flow_starts(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        [$issue] = $this->fixture();
+        $service = app(jira_automation_service::class);
+        $approval = $service->detectCandidate($issue);
+
+        $this->assertNotNull($approval);
+        $this->assertTrue($approval->execution->canBeDiscardedBeforeStart());
+
+        $discarded = $service->discardUnstartedApproval($approval->id, null, 'No requiere automatizacion.');
+
+        $this->assertSame('discarded', $discarded->status);
+        $this->assertDatabaseHas('ai_development_approvals', [
+            'id' => $approval->id,
+            'status' => 'discarded',
+            'decision_note' => 'No requiere automatizacion.',
+        ]);
+        $this->assertDatabaseHas('ai_development_executions', [
+            'approval_id' => $approval->id,
+            'status' => 'rejected',
+        ]);
+        $this->assertNotNull($discarded->execution?->finished_at);
+        $this->assertDatabaseHas('ai_development_events', [
+            'approval_id' => $approval->id,
+            'event' => 'story_discarded_before_start',
+        ]);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_started_github_flow_cannot_be_discarded(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        [$issue] = $this->fixture();
+        $service = app(jira_automation_service::class);
+        $approval = $service->detectCandidate($issue);
+        $approval->execution->forceFill([
+            'status' => 'approved',
+            'current_phase' => 'approved',
+            'started_at' => now(),
+            'github_task_id' => 'copilot-task-1',
+            'github_task_state' => 'running',
+            'feature_branch' => 'OPS-1',
+            'attempt' => 1,
+        ])->save();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('La historia ya inició el flujo de GitHub y no se puede descartar.');
+        $service->discardUnstartedApproval($approval->id);
+    }
+
     public function test_approval_updates_story_points_transitions_jira_and_dispatches_once(): void
     {
         Mail::fake();

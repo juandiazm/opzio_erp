@@ -226,6 +226,7 @@ Route::prefix('admin')->group(function () {
             Route::post('executions/{execution}/restart', [github_controller::class, 'restart_execution']);
             Route::post('executions/{execution}/pipeline/revalidate', [github_controller::class, 'revalidate_pipeline']);
             Route::post('executions/{execution}/reject', [github_controller::class, 'reject_execution']);
+            Route::post('approvals/{approval}/discard', [github_controller::class, 'discard_approval']);
             Route::post('connection/save', [github_controller::class, 'save_github']);
             Route::post('connection/test', [github_controller::class, 'test_github']);
             Route::post('agents/save', [github_controller::class, 'save_agent']);

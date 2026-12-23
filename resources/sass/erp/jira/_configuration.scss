@@ -1,0 +1,24 @@
+.jira-config-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr); gap: 18px; }
+
+.jira-single-config-layout { grid-template-columns: minmax(0, 1fr); }
+#jira-module .btn[data-jira-sync],
+#jira-module .btn[data-jira-sync] { background: var(--jira-accent); border-color: var(--jira-accent); color: #ffffff; }
+#jira-module .btn[data-jira-sync]:hover,
+#jira-module .btn[data-jira-sync]:focus-visible { background: var(--jira-accent-hover); border-color: var(--jira-accent-hover); color: #ffffff; }
+.jira-sync-count { align-items: center; background: #f7fafb; border: 1px solid var(--jira-line); display: flex; gap: 10px; justify-content: space-between; margin-top: 18px; padding: 10px 12px; }
+.jira-sync-count span { color: var(--jira-muted); font-size: .78rem; }
+.jira-sync-count strong { color: var(--jira-ink); font-size: 1.15rem; }
+.jira-sync-progress { background: #f7fafb; border: 1px solid var(--jira-line); margin-top: 10px; padding: 10px 12px; }
+.jira-sync-progress-meta { align-items: center; color: var(--jira-muted); display: flex; font-size: .76rem; justify-content: space-between; gap: 10px; }
+.jira-sync-progress-meta strong { color: var(--jira-ink); font-size: .85rem; white-space: nowrap; }
+.jira-sync-progress-track { background: #e5ebef; border-radius: 10px; height: 7px; margin-top: 8px; overflow: hidden; }
+.jira-sync-progress-track > span { background: var(--jira-accent); border-radius: inherit; display: block; height: 100%; transition: width 220ms ease; width: 0; }
+.jira-sync-progress-track.is-indeterminate > span { animation: jira-sync-progress 1.2s ease-in-out infinite; width: 42%; }
+@keyframes jira-sync-progress { 0% { margin-left: -42%; } 100% { margin-left: 100%; } }.jira-connection-list { display: grid; gap: 8px; }
+
+.jira-connection-item { align-items: center; background: #fafcfd; border: 1px solid var(--jira-line); color: var(--jira-ink); display: flex; gap: 12px; justify-content: space-between; padding: 11px 12px; text-align: left; width: 100%; }
+.jira-connection-item:hover, .jira-connection-item.is-selected { border-color: #888888; }
+.jira-connection-item span { display: grid; gap: 3px; min-width: 0; }
+.jira-connection-item small { color: var(--jira-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }@media (max-width: 760px) {
+.jira-config-layout { grid-template-columns: 1fr; }
+}

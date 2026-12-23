@@ -1,0 +1,48 @@
+.jira-productivity-panel { min-width: 0; }
+.jira-productivity-filter { align-items: center; background: var(--jira-soft); border: 1px solid var(--jira-line); display: flex; gap: 16px; justify-content: space-between; margin-bottom: 14px; padding: 10px 12px; }
+.jira-productivity-search { align-items: center; display: flex; gap: 12px; margin: 0; max-width: 360px; width: 100%; }
+.jira-productivity-search > span, .jira-productivity-count { color: var(--jira-primary); font-size: .78rem; font-weight: 700; }
+.jira-productivity-search input { background: transparent; border: 0; border-bottom: 1px solid var(--jira-muted); border-radius: 0; color: var(--jira-ink); font-size: .82rem; min-height: 30px; outline: 0; padding: 4px 0; width: 100%; }
+.jira-productivity-search input:focus { border-bottom-color: var(--jira-primary); }
+.jira-productivity-table { min-width: 760px; }
+.jira-productivity-table tbody td { border-bottom-color: var(--jira-line); vertical-align: middle; }
+.jira-productivity-table tbody tr:last-child td { border-bottom: 0; }
+.jira-productivity-project { display: grid; gap: 3px; min-width: 210px; }
+.jira-productivity-project strong { color: var(--jira-ink); font-size: .84rem; }
+.jira-productivity-project small { color: var(--jira-muted); font-size: .72rem; }
+.jira-productivity-rate { align-items: center; display: inline-flex; gap: 7px; margin: 0; white-space: nowrap; }
+.jira-productivity-rate input { background: #ffffff; border: 1px solid var(--jira-line); border-radius: 3px; color: var(--jira-ink); font-size: .82rem; min-height: 34px; padding: 6px 8px; width: 108px; }
+.jira-productivity-rate input:focus { border-color: var(--jira-primary); box-shadow: 0 0 0 2px rgba(136, 95, 174, .12); outline: 0; }
+.jira-productivity-rate > span:last-child, .jira-productivity-example { color: var(--jira-muted); font-size: .78rem; white-space: nowrap; }
+.jira-productivity-action { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.jira-productivity-save { align-items: center; background: transparent !important; border-color: transparent !important; color: #777777 !important; display: inline-flex !important; height: 32px; justify-content: center; min-height: 32px !important; padding: 6px 9px !important; width: 34px; }
+.jira-productivity-save:hover, .jira-productivity-save:focus-visible { background: transparent !important; border-color: transparent !important; color: var(--jira-primary) !important; }
+.jira-productivity-save:disabled { color: #b5b5b5 !important; }
+.jira-user-points-panel { margin-bottom: 18px; }
+.jira-user-points-subtitle { color: var(--jira-muted); display: block; font-size: .72rem; font-weight: 400; margin-top: 4px; }
+.jira-user-points-panel .jira-panel-title > span { align-items: baseline; display: inline-flex; gap: 4px; }
+.jira-user-points-panel .jira-panel-title > span strong { color: var(--jira-ink); font-size: 1rem; }
+.jira-user-points-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.jira-user-points-card { align-items: center; background: var(--jira-soft); border: 1px solid var(--jira-line); cursor: default; display: flex; flex-direction: column; min-height: 220px; overflow: hidden; padding: 16px 12px 13px; text-align: center; transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+.jira-user-points-card[role="button"] { cursor: pointer; }
+.jira-user-points-card:hover, .jira-user-points-card:focus-visible { border-color: var(--jira-primary); box-shadow: 0 8px 18px rgba(34, 2, 69, .1); outline: 0; transform: translateY(-2px); }
+.jira-user-points-card[aria-pressed="true"] { border-color: var(--jira-primary); box-shadow: 0 0 0 2px rgba(136, 95, 174, .25); }
+.jira-user-points-visual { align-items: center; display: flex; height: 112px; justify-content: center; position: relative; width: 112px; }
+.jira-user-points-avatar { align-items: center; background: #ffffff; border: 4px solid var(--jira-surface); border-radius: 50%; box-shadow: 0 2px 8px rgba(23, 23, 23, .12); color: var(--jira-primary); display: flex; font-size: 1.5rem; font-weight: 800; height: 108px; justify-content: center; overflow: hidden; position: relative; width: 108px; }
+.jira-user-points-avatar img { height: 100%; object-fit: cover; width: 100%; }
+.jira-user-points-initials { user-select: none; }
+.jira-user-points-value { align-items: baseline; color: var(--jira-primary); display: inline-flex; font-size: 1.15rem; gap: 4px; justify-content: center; line-height: 1.1; }
+.jira-user-points-value small { color: var(--jira-muted); font-size: .62rem; font-weight: 800; }
+.jira-user-points-copy { display: grid; gap: 3px; margin-top: 12px; min-width: 0; width: 100%; }
+.jira-user-points-copy > strong { color: var(--jira-ink); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jira-user-points-copy > small { color: var(--jira-muted); font-size: .69rem; }
+.jira-user-table-panel { grid-column: 1 / -1; min-width: 0; }
+.jira-user-table-wrap { max-height: 300px; overflow: auto; }
+.jira-user-table { margin-bottom: 0; min-width: 520px; }
+.jira-user-table thead th { background: var(--jira-surface); color: var(--jira-muted); font-size: .7rem; position: sticky; text-transform: uppercase; top: 0; z-index: 1; }
+.jira-user-table tbody td { border-bottom-color: var(--jira-line); font-size: .8rem; vertical-align: middle; }
+.jira-user-table tbody tr:last-child td { border-bottom: 0; }
+.jira-user-table-identity { align-items: center; display: inline-flex; gap: 8px; min-width: 170px; }
+.jira-user-table-identity strong { color: var(--jira-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jira-user-table-avatar { align-items: center; background: var(--jira-soft); border: 1px solid var(--jira-line); border-radius: 50%; color: var(--jira-primary); display: inline-flex; flex: 0 0 30px; font-size: .68rem; font-weight: 800; height: 30px; justify-content: center; overflow: hidden; width: 30px; }
+.jira-user-table-avatar img { height: 100%; object-fit: cover; width: 100%; }
