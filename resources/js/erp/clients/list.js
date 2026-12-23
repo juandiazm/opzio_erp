@@ -1,6 +1,11 @@
 import { clientState } from './state.js';
 import { setUpdateRecordId } from '../layouts/record-url.js';
 
+function formatCurrency(value){
+    const amount = Number(value);
+    return '$ '+(Number.isFinite(amount) ? amount : 0).toLocaleString('es-CO', {maximumFractionDigits: 0});
+}
+
 export function DBshowPagination(){
     let paginationContainer = $('#db-pagination');
     paginationContainer.empty();
@@ -124,8 +129,15 @@ function showClientsPage(response, onLoaded, recordId){
             appendContent += '<td class="columns-phone text-center"><p>'+(value.phone==null?'':value.phone)+'</p></td>';
             appendContent += '<td class="columns-email text-left email-col" title="'+value.email+'"><p>'+value.email+'</p></td>';
             appendContent += '<td class="columns-license text-center"><p>'+value.licenses_count+'</p></td>';
-            appendContent += '<td class="columns-actions text-center action-cell">';
+            appendContent += '<td class="columns-receivables text-start" data-label="Cartera">';
+                appendContent += '<div class="client-receivables-summary">';
+                    appendContent += '<span>Pendiente: <strong>'+formatCurrency(value.pending_income_total)+'</strong></span>';
+                    appendContent += '<span class="client-receivables-overdue">Vencida: <strong>'+formatCurrency(value.overdue_income_total)+'</strong></span>';
+                appendContent += '</div>';
+            appendContent += '</td>';
+            appendContent += '<td class="columns-actions text-center action-cell" data-label="Acciones">';
                 appendContent += '<i class="fa-solid fa-pen-to-square list-update-btn"></i>';
+                appendContent += '<a class="client-account-statement-link" href="/admin/clients/'+encodeURIComponent(value.id)+'/account-statement" target="_blank" rel="noopener noreferrer" title="Generar estado de cuenta" aria-label="Generar estado de cuenta"><i class="fa-solid fa-file-pdf"></i></a>';
             appendContent += '</td>';
         appendContent += '</tr>';
     });

@@ -16,6 +16,7 @@
                     <th scope="col" class="columns-phone text-center">Teléfono</th>
                     <th scope="col" class="columns-email text-left email-col">Correo</th>
                     <th scope="col" class="columns-license text-center">Licencias</th>
+                    <th scope="col" class="columns-receivables text-center">Cartera</th>
                     <th scope="col" class="columns-actions text-center">Acciones</th>
                 </tr>
             </thead>

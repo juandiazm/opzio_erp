@@ -14,6 +14,7 @@ use App\Models\country;
 use App\Models\sector;
 use App\Models\license;
 use App\Models\client_user_permission;
+use App\Services\ClientAccountStatementService;
 
 use Session;
 
@@ -476,6 +477,8 @@ trait clients_trait
             $countries = country::whereIn('id', $clients->pluck('country_id'))->get();
             $sectors = sector::whereIn('id', $clients->pluck('sector_id'))->get();
             $licenses = license::whereIn('client_id', $clients->pluck('id'))->get();
+            $receivables = app(ClientAccountStatementService::class)
+                ->summarizeForClients($clients->pluck('id')->all(), Carbon::today());
             foreach($clients as $client){
                 //get country data
                 $client->country = $countries->firstWhere('id', $client->country_id);
@@ -483,6 +486,12 @@ trait clients_trait
                 $client->sector = $sectors->firstWhere('id', $client->sector_id);
                 //get licenses count
                 $client->licenses_count = $licenses->where('client_id', $client->id)->count();
+                $clientReceivables = $receivables[$client->id] ?? [
+                    'pending_total' => 0,
+                    'overdue_total' => 0,
+                ];
+                $client->pending_income_total = $clientReceivables['pending_total'];
+                $client->overdue_income_total = $clientReceivables['overdue_total'];
             }
             return [
                 'status' => 1,

@@ -5,12 +5,35 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Session;
 
+use App\Models\client;
+use App\Services\ClientAccountStatementService;
 use App\traits\clients_trait;
+use App\traits\pdf_trait;
+use Carbon\Carbon;
 
 class clients_controller extends Controller
 {
     //
-    use clients_trait;
+    use clients_trait, pdf_trait;
+
+    public function account_statement($clientId)
+    {
+        $client = client::with('country')->findOrFail($clientId);
+        $statement = app(ClientAccountStatementService::class)
+            ->buildStatement($client, Carbon::today());
+        $Data = [
+            'client' => $client,
+            'statement' => $statement,
+            'public_path' => public_path().'/',
+        ];
+        $pdf = $this->PDF_GenerarPDF('pdf.client_account_statement', $Data, 'landscape');
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="estado-de-cuenta-cliente-'.$client->id.'-'.$statement['statement_date'].'.pdf"',
+        ]);
+    }
+
     public function add_client(Request $request){
         $Response = $this->Client_AddClient(
             $request->verified

@@ -1,3 +1,26 @@
+#client-list-table {
+    .columns-receivables {
+        min-width: 175px;
+    }
+
+    .client-receivables-summary {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        color: $text-gray;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    .client-receivables-overdue {
+        color: #b42318;
+    }
+
+    .client-account-statement-link {
+        text-decoration: none;
+    }
+}
+
 #syncResultModal {
     z-index: 2000;
 
@@ -142,6 +165,21 @@
             #client-list-table{
                 margin: 0;
                 padding: 0;
+                .columns-receivables{
+                    min-width: 0;
+                    grid-column: 1 / -1;
+                }
+                .client-receivables-summary{
+                    font-size: 0.68rem;
+                    white-space: normal;
+                }
+                .client-account-statement-link{
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    min-width: 2.5rem;
+                    min-height: 2.5rem;
+                }
                 .fa-bars-progress{
                     display: none;
                 }

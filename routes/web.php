@@ -258,6 +258,7 @@ Route::prefix('admin')->group(function () {
         });
         Route::prefix('clients')->group(function(){
             Route::get('/', [admin_pages_controller::class, 'clients_page']);
+            Route::get('/{client_id}/account-statement', [clients_controller::class, 'account_statement'])->whereNumber('client_id');
             Route::post('/add', [clients_controller::class, 'add_client']);
             Route::post('/sincronize', [clients_controller::class, 'sincronize_with_siigo']);
             Route::post('/update', [clients_controller::class, 'update_client']);
