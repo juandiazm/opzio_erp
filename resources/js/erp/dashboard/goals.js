@@ -37,10 +37,13 @@ function getRemainingLabel(goal){
     return 'Objetivo superado';
 }
 
+function setIncomeGoalsLoading(isLoading){
+    $('.income-goals-loading-slot').toggleClass('is-loading', isLoading);
+}
+
 export function getIncomeGoalsProgress(){
     const month = $('#income-goals-month').val();
-    $('.income-goals-segment .loading-icon').remove();
-    $('.income-goals-segment .income-goals-header').append('<i class="loading-icon fa-duotone fa-spinner-third fa-spin"></i>');
+    setIncomeGoalsLoading(true);
     if(!month){
         showIncomeGoalsError();
         return;
@@ -59,7 +62,7 @@ function showIncomeGoalsProgress(response){
     dashboardState.incomeGoals = response.data && Array.isArray(response.data.goals) ? response.data.goals : [];
     const goals = dashboardState.incomeGoals;
     $('.income-goals-count').text(goals.length+' '+(goals.length === 1 ? 'meta' : 'metas'));
-    $('.income-goals-segment .loading-icon').remove();
+    setIncomeGoalsLoading(false);
 
     if(goals.length === 0){
         $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-bullseye-arrow" aria-hidden="true"></i><span>No hay metas registradas para ese mes</span></div>');
@@ -100,7 +103,7 @@ function showIncomeGoalsProgress(response){
 
 function showIncomeGoalsError(){
     dashboardState.incomeGoals = [];
-    $('.income-goals-segment .loading-icon').remove();
+    setIncomeGoalsLoading(false);
     $('#income-goals-month').prop('disabled', false);
     $('.income-goals-count').text('Sin datos');
     $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-triangle-exclamation" aria-hidden="true"></i><span>No fue posible cargar las metas</span></div>');

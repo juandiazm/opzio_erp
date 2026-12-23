@@ -70,9 +70,19 @@
             white-space: nowrap;
         }
 
-        .loading-icon {
-            margin-left: auto;
+        .income-goals-loading-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 16px;
+            width: 16px;
+            height: 16px;
             color: $text-gray;
+            visibility: hidden;
+        }
+
+        .income-goals-loading-slot.is-loading {
+            visibility: visible;
         }
     }
 

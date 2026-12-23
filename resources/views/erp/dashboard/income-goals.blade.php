@@ -8,6 +8,9 @@
             </div>
             <div class="income-goals-header-actions">
                 <span class="income-goals-count">0 metas</span>
+                <span class="income-goals-loading-slot" aria-hidden="true">
+                    <i class="fa-duotone fa-spinner-third fa-spin"></i>
+                </span>
                 <div class="input-date-range-container">
                     <input type="month" id="income-goals-month" class="segment-month" value="{{ $incomeGoalReferenceMonth }}" max="{{ $incomeGoalReferenceMonth }}" aria-label="Mes de consulta de metas">
                 </div>
