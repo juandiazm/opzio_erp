@@ -13,7 +13,9 @@ import { initRichTextEditors, initializeRichTextEvents } from './rich-text.js';
 import { getUpdateRecordId, setUpdateRecordId } from '../layouts/record-url.js';
 
 function changeTab(event){
-    const selectedTab = $(event.target).closest('#nav-tab .nav-link');
+    const selectedTab = event && event.target
+        ? $(event.target).closest('#nav-tab .nav-link')
+        : $('#nav-tab .nav-link.active').first();
     if(!selectedTab.length) return;
     incomeState.currentTab = selectedTab.attr('id');
     incomeState.currentContainer = $(selectedTab.attr('data-bs-target'));
