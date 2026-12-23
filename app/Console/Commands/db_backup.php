@@ -30,7 +30,9 @@ class db_backup extends Command
     public function handle(): int
     {
         $backupPath = storage_path() . "/backups";
-        $filename = 'opzio_erp_'.Carbon::now()->format('d').'.sql';
+        $backupSlot = Carbon::now()->day % 3;
+        $backupName = 'opzio_erp_' . $backupSlot;
+        $filename = $backupName . '.sql';
         $localFile = $backupPath . DIRECTORY_SEPARATOR . $filename;
         $errorFile = $localFile . '.error';
 
@@ -79,18 +81,23 @@ class db_backup extends Command
                 'bytes' => filesize($localFile),
             ]);
             //if(Carbon::now()->format('H') == '00'){
-                $filename_google = 'opzio_erp_'.Carbon::now()->format('d');
+                $filename_google = $backupName;
                 $googleFolder   = 'Departamento I.T/Backups/Opzio erp';
                 $this->ensureGoogleFolder($googleFolder);
                 Log::info('ERP BACKUP: Google Drive folder checked', ['folder' => $googleFolder]);
-                //Remove files with the same name
+                // Replace the current slot and remove backups from the previous daily naming scheme.
                 $files = Storage::disk('google')->files($googleFolder);
                 $replacedFiles = 0;
-                foreach($files as $filePath){
-                    if(pathinfo($filePath, PATHINFO_FILENAME) === $filename_google){
-                        if (Storage::disk('google')->delete($filePath)) {
-                            $replacedFiles++;
+                $backupSlots = ['opzio_erp_0', 'opzio_erp_1', 'opzio_erp_2'];
+                foreach ($files as $filePath) {
+                    $existingName = pathinfo($filePath, PATHINFO_FILENAME);
+                    $isBackup = strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'sql'
+                        && preg_match('/^opzio_erp_\d+$/', $existingName) === 1;
+                    if ($isBackup && ($existingName === $filename_google || !in_array($existingName, $backupSlots, true))) {
+                        if (!Storage::disk('google')->delete($filePath)) {
+                            throw new \RuntimeException("Could not remove previous Google Drive backup: {$filePath}");
                         }
+                        $replacedFiles++;
                     }
                 }
                 Log::info('ERP BACKUP: previous Google Drive files removed', [
