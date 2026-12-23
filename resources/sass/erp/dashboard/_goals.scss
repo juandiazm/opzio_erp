@@ -40,20 +40,23 @@
         .income-goals-header-actions {
             display: flex;
             align-items: center;
+            gap: 10px;
+        }
+
+        .income-goals-header-actions .input-date-range-container {
+            display: flex;
+            flex: 0 0 auto;
             gap: 8px;
         }
 
-        .income-goals-header-actions label {
-            color: #888891;
-            font-size: 10px;
-            white-space: nowrap;
-        }
-
-        .income-goals-month-input {
-            width: 148px;
-            min-width: 138px;
-            padding: 5px 8px;
+        .income-goals-header-actions .segment-month {
+            width: 132px;
+            padding: 4px 8px;
+            border: 1px solid #D4D4C8;
+            border-radius: 8px;
+            color: $text-gray;
             font-size: 11px;
+            text-align: center;
         }
 
         .income-goals-count {
@@ -258,18 +261,17 @@
             .income-goals-header-actions {
                 width: 100%;
                 justify-content: space-between;
-                gap: 6px;
+                gap: 8px;
             }
 
-            .income-goals-header-actions label {
-                font-size: 9px;
-            }
-
-            .income-goals-month-input {
+            .income-goals-header-actions .input-date-range-container {
                 width: auto;
-                min-width: 0;
-                flex: 1 1 115px;
-                max-width: 150px;
+                flex: 0 1 150px;
+            }
+
+            .income-goals-header-actions .segment-month {
+                flex: 1 1 0;
+                width: auto;
             }
         }
 

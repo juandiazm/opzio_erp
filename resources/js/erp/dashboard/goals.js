@@ -58,11 +58,11 @@ export function getIncomeGoalsProgress(){
 function showIncomeGoalsProgress(response){
     dashboardState.incomeGoals = response.data && Array.isArray(response.data.goals) ? response.data.goals : [];
     const goals = dashboardState.incomeGoals;
-    $('.income-goals-count').text(goals.length+' '+(goals.length === 1 ? 'meta cerrada' : 'metas cerradas'));
+    $('.income-goals-count').text(goals.length+' '+(goals.length === 1 ? 'meta' : 'metas'));
     $('.income-goals-segment .loading-icon').remove();
 
     if(goals.length === 0){
-        $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-bullseye-arrow" aria-hidden="true"></i><span>No hay metas con cierre en el mes seleccionado</span></div>');
+        $('.income-goals-grid').html('<div class="income-goals-state"><i class="fa-regular fa-bullseye-arrow" aria-hidden="true"></i><span>No hay metas registradas para ese mes</span></div>');
         return;
     }
 

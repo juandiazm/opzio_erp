@@ -44,7 +44,7 @@ class dashboard_controller extends Controller
     public function get_income_goal_progress(Request $request)
     {
         if ($request->filled('month')) {
-            return $this->get_income_goal_results_for_month($request);
+            return $this->get_income_goal_progress_for_month($request);
         }
 
         try {
@@ -111,38 +111,98 @@ class dashboard_controller extends Controller
         }
     }
 
-    private function get_income_goal_results_for_month(Request $request)
+    private function get_income_goal_progress_for_month(Request $request)
     {
         $validated = $request->validate([
             'month' => ['required', 'date_format:Y-m'],
         ]);
-        $month = Carbon::createFromFormat('Y-m-d', $validated['month'].'-01')->startOfMonth();
-        $monthEnd = $month->copy()->endOfMonth();
+        $selectedMonth = Carbon::createFromFormat('Y-m-d', $validated['month'].'-01')->startOfMonth();
+        $referenceDate = $selectedMonth->copy()->endOfMonth();
+        if ($referenceDate->greaterThan(Carbon::today())) {
+            $referenceDate = Carbon::today();
+        }
+        $referenceEnd = $referenceDate->copy()->endOfDay();
 
         try {
-            $results = income_goal_result::query()
-                ->whereBetween('period_end_date', [$month->format('Y-m-d'), $monthEnd->format('Y-m-d')])
-                ->orderBy('period_end_date', 'asc')
-                ->orderBy('income_goal_id', 'asc')
+            $goals = income_goal::withTrashed()
+                ->where('created_at', '<=', $referenceEnd)
+                ->where(function ($query) use ($referenceEnd) {
+                    $query->whereNull('deleted_at')
+                        ->orWhere('deleted_at', '>', $referenceEnd);
+                })
+                ->orderBy('start_date', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
 
-            $goals = $results->map(function ($result) {
-                $targetAmount = (float) $result->target_amount;
-                $actualAmount = (float) $result->actual_amount;
+            $progress = $goals->map(function ($goal) use ($selectedMonth, $referenceDate, $referenceEnd) {
+                $period = $this->get_income_goal_comparison_period($goal, $referenceDate);
+                $targetAmount = (float) $goal->target_amount;
+                $frequencyMonths = (int) $goal->frequency_months;
+                $actualAmount = 0;
+                $comparisonStartDate = $period['start_date'];
+                $comparisonEndDate = $period['end_date'];
+                $status = $period['status'];
+                $statusLabel = $period['status_label'];
+
+                if ($comparisonStartDate !== null && $comparisonEndDate !== null) {
+                    $snapshot = income_goal_result::query()
+                        ->where('income_goal_id', $goal->id)
+                        ->whereBetween('period_end_date', [
+                            $selectedMonth->format('Y-m-d'),
+                            $referenceEnd->format('Y-m-d'),
+                        ])
+                        ->orderBy('period_end_date', 'desc')
+                        ->first();
+
+                    if ($snapshot === null) {
+                        $snapshot = income_goal_result::query()
+                            ->where('income_goal_id', $goal->id)
+                            ->where('period_start_date', $comparisonStartDate)
+                            ->where('period_end_date', '<=', $referenceEnd->format('Y-m-d'))
+                            ->first();
+                    }
+
+                    if ($snapshot !== null) {
+                        $targetAmount = (float) $snapshot->target_amount;
+                        $frequencyMonths = (int) $snapshot->frequency_months;
+                        $actualAmount = (float) $snapshot->actual_amount;
+                        $comparisonStartDate = $snapshot->period_start_date->format('Y-m-d');
+                        $comparisonEndDate = $snapshot->period_end_date->format('Y-m-d');
+                        $status = 'finished';
+                        $statusLabel = 'Cerrada';
+                    } else {
+                        $periodStart = Carbon::parse($comparisonStartDate)->startOfDay();
+                        $periodEnd = Carbon::parse($comparisonEndDate)->endOfDay();
+
+                        if ($periodStart->lessThanOrEqualTo($referenceEnd)) {
+                            $actualEnd = $periodEnd->lessThan($referenceEnd)
+                                ? $periodEnd
+                                : $referenceEnd;
+                            $paidEntries = $this->Income_StatisticGetPaidEntriesByDateRange($periodStart, $actualEnd);
+                            $actualAmount = round((float) $paidEntries->sum('amount'), 2);
+                            $comparisonEndDate = $actualEnd->format('Y-m-d');
+                        }
+
+                        if ($periodEnd->lessThanOrEqualTo($referenceEnd)) {
+                            $status = 'finished';
+                            $statusLabel = 'Cerrada';
+                        }
+                    }
+                }
+
                 $completionPercentage = $targetAmount > 0
                     ? round(($actualAmount / $targetAmount) * 100, 2)
                     : 0;
                 $remainingAmount = max($targetAmount - $actualAmount, 0);
 
                 return [
-                    'id' => $result->income_goal_id,
-                    'result_id' => $result->id,
+                    'id' => $goal->id,
                     'target_amount' => $targetAmount,
                     'target_amount_string' => number_format($targetAmount, 0, ',', '.'),
-                    'frequency_months' => (int) $result->frequency_months,
-                    'frequency_label' => $this->get_income_goal_frequency_label($result->frequency_months),
-                    'comparison_start_date' => $result->period_start_date->format('Y-m-d'),
-                    'comparison_end_date' => $result->period_end_date->format('Y-m-d'),
+                    'frequency_months' => $frequencyMonths,
+                    'frequency_label' => $this->get_income_goal_frequency_label($frequencyMonths),
+                    'comparison_start_date' => $comparisonStartDate,
+                    'comparison_end_date' => $comparisonEndDate,
                     'actual_amount' => $actualAmount,
                     'actual_amount_string' => number_format($actualAmount, 0, ',', '.'),
                     'remaining_amount' => $remainingAmount,
@@ -150,21 +210,21 @@ class dashboard_controller extends Controller
                     'completion_percentage' => $completionPercentage,
                     'completion_percentage_string' => number_format($completionPercentage, 2, ',', '.').'%',
                     'progress_percentage' => min(max($completionPercentage, 0), 100),
-                    'status' => 'finished',
-                    'status_label' => 'Cerrada',
+                    'status' => $status,
+                    'status_label' => $statusLabel,
                 ];
             })->values();
 
             return [
                 'status' => 1,
                 'data' => [
-                    'reference_date' => $monthEnd->format('Y-m-d'),
-                    'month' => $month->format('Y-m'),
-                    'goals' => $goals,
+                    'reference_date' => $referenceDate->format('Y-m-d'),
+                    'month' => $selectedMonth->format('Y-m'),
+                    'goals' => $progress,
                 ],
             ];
         } catch (\Exception $e) {
-            info('Dashboard_GetIncomeGoalResults error: '.$e->getMessage());
+            info('Dashboard_GetIncomeGoalProgressAsOfDate error: '.$e->getMessage());
 
             return [
                 'status' => 0,
