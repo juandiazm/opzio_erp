@@ -1960,6 +1960,108 @@ trait incomes_trait
         }
         return $Response;
     }
+    public function Income_StatisticGetIncomesByLicenseTagDateRange($start_date, $end_date)
+    {
+        $start_date = Carbon::parse($start_date)->startOfMonth();
+        $end_date = Carbon::parse($end_date)->endOfMonth();
+        $paidEntries = $this->Income_StatisticGetPaidEntriesByDateRange($start_date, $end_date);
+        $incomeIds = $paidEntries
+            ->map(fn($entry) => $entry['income']->id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $incomeLines = $incomeIds === []
+            ? collect()
+            : income_license::with(['license' => function($query){
+                $query->withTrashed()->with('tags:id,name');
+            }])
+                ->whereIn('income_id', $incomeIds)
+                ->get()
+                ->groupBy('income_id');
+
+        $tagTotals = [];
+        $tagLabels = [];
+        foreach ($paidEntries as $entry) {
+            $incomeId = $entry['income']->id;
+            $lines = $incomeLines->get($incomeId, collect());
+            $weights = [];
+            $labels = [];
+            $addLineWeight = function($line, float $weight) use (&$weights, &$labels){
+                if($weight <= 0) return;
+                $tags = $line->license ? $line->license->tags : collect();
+                if($tags->isEmpty()){
+                    $weights['untagged'] = ($weights['untagged'] ?? 0) + $weight;
+                    $labels['untagged'] = 'Sin etiqueta';
+                    return;
+                }
+
+                $weightPerTag = $weight / $tags->count();
+                foreach($tags as $tag){
+                    $key = (string) $tag->id;
+                    $weights[$key] = ($weights[$key] ?? 0) + $weightPerTag;
+                    $labels[$key] = $tag->name;
+                }
+            };
+
+            foreach($lines as $line){
+                $addLineWeight($line, max((float) $line->total, 0));
+            }
+            if($weights === [] && $lines->isNotEmpty()){
+                foreach($lines as $line) $addLineWeight($line, 1);
+            }
+            if($weights === []){
+                $weights['untagged'] = 1;
+                $labels['untagged'] = 'Sin etiqueta';
+            }
+
+            $weightTotal = array_sum($weights);
+            $amount = (float) $entry['amount'];
+            foreach($weights as $key => $weight){
+                $tagTotals[$key] = ($tagTotals[$key] ?? 0) + ($amount * $weight / $weightTotal);
+                $tagLabels[$key] = $labels[$key];
+            }
+        }
+
+        $incomesTotal = (int) round($paidEntries->sum('amount'));
+        $roundedTagTotals = [];
+        $remainders = [];
+        foreach($tagTotals as $key => $amount){
+            $roundedTagTotals[$key] = (int) floor(max(0, $amount));
+            $remainders[$key] = max(0, $amount) - $roundedTagTotals[$key];
+        }
+        $remainingAmount = $incomesTotal - array_sum($roundedTagTotals);
+        arsort($remainders, SORT_NUMERIC);
+        foreach(array_keys($remainders) as $key){
+            if($remainingAmount <= 0) break;
+            $roundedTagTotals[$key]++;
+            $remainingAmount--;
+        }
+
+        $tagKeys = array_keys($roundedTagTotals);
+        usort($tagKeys, function($left, $right) use ($roundedTagTotals, $tagLabels){
+            return ($roundedTagTotals[$right] <=> $roundedTagTotals[$left])
+                ?: strcasecmp($tagLabels[$left], $tagLabels[$right]);
+        });
+        $labels = [];
+        $amounts = [];
+        foreach($tagKeys as $key){
+            if($roundedTagTotals[$key] <= 0) continue;
+            $labels[] = $tagLabels[$key];
+            $amounts[] = $roundedTagTotals[$key];
+        }
+
+        return [
+            'status' => 1,
+            'message' => '',
+            'data' => [
+                'tag_labels' => $labels,
+                'incomes_by_tag' => $amounts,
+                'incomes_total' => $incomesTotal,
+                'incomes_total_string' => number_format($incomesTotal, 0, ',', '.'),
+            ],
+        ];
+    }
     public function Income_GetIncomesByStateDateRangeReport(
         $date_from
         ,

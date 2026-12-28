@@ -17,6 +17,7 @@ $(document).on('change', '.sales-by-month-input', function(){ schedule(charts.ge
 $(document).on('click', '.due-clients-row', tables.goToLicense);
 $(document).on('change', '.sales-by-month-input', function(){ schedule(charts.getSalesByMonthRange); });
 $(document).on('change', '.incomes-by-client-input', function(){ schedule(charts.getIncomesByClientDateRange); });
+$(document).on('change', '.incomes-by-license-tag-input', function(){ schedule(charts.getIncomesByLicenseTagDateRange); });
 $(document).on('change', '.incomes-by-recurrence-input', function(){ schedule(recurrence.getIncomesByRecurrenceRange); });
 
 $(document).ready(function(){
@@ -31,4 +32,5 @@ $(document).ready(function(){
     charts.getNewClientsByDateRange();
     charts.getSalesByMonthRange();
     charts.getIncomesByClientDateRange();
+    charts.getIncomesByLicenseTagDateRange();
 });

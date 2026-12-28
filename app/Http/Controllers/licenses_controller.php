@@ -3,9 +3,16 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Session;
 
+use App\Models\license;
+use App\Models\license_tag;
 use App\traits\licenses_trait;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class licenses_controller extends Controller
 {
@@ -84,16 +91,146 @@ class licenses_controller extends Controller
     }
     //Get License page
     public function get_page(Request $request){
+        if($request->has('include_untagged')){
+            $request->merge(['include_untagged' => $request->boolean('include_untagged')]);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'tag_ids' => ['sometimes', 'array'],
+            'tag_ids.*' => ['integer', 'distinct', 'exists:license_tags,id'],
+            'include_untagged' => ['sometimes', 'boolean'],
+        ], [
+            'tag_ids.array' => 'El filtro de etiquetas no es válido.',
+            'tag_ids.*.exists' => 'Una de las etiquetas seleccionadas ya no existe.',
+            'include_untagged.boolean' => 'El filtro de etiquetas no es válido.',
+        ]);
+        if($validator->fails()){
+            return response()->json([
+                'status' => 0,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
         $Response = $this->License_GetPage(
             $request->pagination,
             $request->search,
             $request->state,
-            true
+            true,
+            $request->input('tag_ids', []),
+            $request->boolean('include_untagged')
         );
         if($Response['status'] == 1){
             return $Response;
         }
         return \Response::json($Response , 400);
+    }
+    public function get_tags(){
+        return [
+            'status' => 1,
+            'tags' => license_tag::query()->orderBy('name')->get(['id', 'name']),
+        ];
+    }
+    public function add_tag(Request $request){
+        $tagData = $this->validateTagData($request);
+        if($tagData instanceof JsonResponse) return $tagData;
+
+        $tag = license_tag::create($tagData);
+        return ['status' => 1, 'message' => 'Etiqueta creada', 'tag' => $tag];
+    }
+    public function update_tag(Request $request){
+        $idValidator = Validator::make($request->all(), [
+            'id' => ['required', 'integer', 'exists:license_tags,id'],
+        ], [
+            'id.required' => 'Selecciona una etiqueta válida.',
+            'id.exists' => 'La etiqueta ya no existe.',
+        ]);
+        if($idValidator->fails()){
+            return response()->json(['status' => 0, 'message' => $idValidator->errors()->first()], 422);
+        }
+
+        $tag = license_tag::findOrFail((int) $idValidator->validated()['id']);
+        $tagData = $this->validateTagData($request, (int) $tag->id);
+        if($tagData instanceof JsonResponse) return $tagData;
+
+        $tag->update($tagData);
+        return ['status' => 1, 'message' => 'Etiqueta actualizada', 'tag' => $tag->fresh()];
+    }
+    public function delete_tag(Request $request){
+        $validator = Validator::make($request->all(), [
+            'id' => ['required', 'integer', 'exists:license_tags,id'],
+        ], [
+            'id.required' => 'Selecciona una etiqueta válida.',
+            'id.exists' => 'La etiqueta ya no existe.',
+        ]);
+        if($validator->fails()){
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        license_tag::findOrFail((int) $validator->validated()['id'])->delete();
+        return ['status' => 1, 'message' => 'Etiqueta eliminada'];
+    }
+    public function sync_license_tags(Request $request){
+        if(is_string($request->input('tag_ids'))){
+            $decodedTagIds = json_decode($request->input('tag_ids'), true);
+            if(json_last_error() === JSON_ERROR_NONE && is_array($decodedTagIds)){
+                $request->merge(['tag_ids' => $decodedTagIds]);
+            }
+        }
+
+        $validator = Validator::make($request->all(), [
+            'license_id' => ['required', 'integer', 'exists:licenses,id'],
+            'tag_ids' => ['present', 'array'],
+            'tag_ids.*' => ['integer', 'distinct', 'exists:license_tags,id'],
+        ], [
+            'license_id.required' => 'Selecciona una licencia válida.',
+            'license_id.exists' => 'La licencia ya no existe.',
+            'tag_ids.present' => 'La lista de etiquetas es obligatoria.',
+            'tag_ids.array' => 'La lista de etiquetas no es válida.',
+            'tag_ids.*.exists' => 'Una de las etiquetas seleccionadas ya no existe.',
+        ]);
+        if($validator->fails()){
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $data = $validator->validated();
+        $license = license::findOrFail((int) $data['license_id']);
+        DB::transaction(function() use ($license, $data){
+            $license->tags()->sync($data['tag_ids']);
+        });
+
+        return [
+            'status' => 1,
+            'message' => 'Etiquetas actualizadas',
+            'tags' => $license->tags()->orderBy('name')->get(['license_tags.id', 'license_tags.name']),
+        ];
+    }
+    private function validateTagData(Request $request, ?int $tagId = null): array|JsonResponse
+    {
+        $nameInput = $request->input('name', '');
+        $name = is_string($nameInput)
+            ? trim(preg_replace('/\s+/u', ' ', $nameInput) ?? '')
+            : '';
+        $slug = Str::slug($name);
+        $slugRule = Rule::unique('license_tags', 'slug');
+        if($tagId !== null) $slugRule->ignore($tagId);
+
+        $validator = Validator::make([
+            'name' => $name,
+            'slug' => $slug,
+        ], [
+            'name' => ['required', 'string', 'max:100'],
+            'slug' => ['required', 'string', 'max:120', $slugRule],
+        ], [
+            'name.required' => 'Escribe el nombre de la etiqueta.',
+            'name.max' => 'La etiqueta no puede superar los 100 caracteres.',
+            'slug.required' => 'El nombre debe incluir al menos una letra o un número.',
+            'slug.unique' => 'Ya existe una etiqueta con ese nombre.',
+        ]);
+        if($validator->fails()){
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        return ['name' => $name, 'slug' => $slug];
     }
     //Get License page by client id
     public function get_page_by_client_id(Request $request){

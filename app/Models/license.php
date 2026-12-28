@@ -52,6 +52,10 @@ class license extends Model
     public function service(){
         return $this->belongsTo(service::class, 'service_id');
     }
+    public function tags(){
+        return $this->belongsToMany(license_tag::class, 'license_tag_license', 'license_id', 'tag_id')
+            ->withTimestamps();
+    }
     public function income_licenses(){
         return $this->hasMany(income_license::class, 'license_id');
     }

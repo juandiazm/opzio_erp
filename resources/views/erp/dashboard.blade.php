@@ -25,6 +25,7 @@
         <div class="dashboard-first-view-right">
             @include('erp.dashboard.income-outcome-graph')
             @include('erp.dashboard.incomes-by-client')
+            @include('erp.dashboard.incomes-by-license-tag')
         </div>
     </div>
     <div class="dashboard-columns">

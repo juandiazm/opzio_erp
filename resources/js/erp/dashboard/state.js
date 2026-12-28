@@ -7,6 +7,7 @@ export const dashboardState = {
     newClientGraph: null,
     newSalesGraph: null,
     incomesByClientGraph: null,
+    incomesByLicenseTagGraph: null,
     incomeGoals: [],
     incomesByRecurrence: [],
 };

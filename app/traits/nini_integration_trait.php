@@ -16,7 +16,7 @@ use App\Models\income_license;
 /**
  * Nini Integration Trait
  * 
- * Handles incoming recharge sync requests from nini_admin_app.
+ * Handles incoming wallet transaction sync requests from nini_admin_app.
  * Resilient workflow:
  * 1. Verify/create client by NIT
  * 2. Verify/create Nini P.O.S. license for client
@@ -33,8 +33,8 @@ trait nini_integration_trait
     /* ==================== Main Entry Point ==================== */
 
     /**
-     * Process a wallet recharge sync from nini_admin_app.
-     * Creates client if needed, license if needed, income as paid, and Siigo invoice.
+     * Process a wallet transaction sync from nini_admin_app.
+     * Creates a paid income and optionally generates its Siigo invoice.
      * 
      * @param array $data Recharge payload from nini_admin_app
      * @return array Response with income and invoice data
@@ -50,11 +50,40 @@ trait nini_integration_trait
                 return $validation;
             }
 
+            $isWalletDebit = ($data['wallet_transaction_type'] ?? 'credit') === 'debit';
+            $manualDebitInvoice = $isWalletDebit
+                && $this->NiniIntegration_ShouldGenerateSiigoInvoice($data);
+
             // Check for duplicate processing (idempotency by nini_transaction_id)
             $existingIncome = $this->NiniIntegration_FindExistingIncome($data['nini_transaction_reference']);
             if ($existingIncome) {
+                $invoiceGenerated = false;
+                if ($manualDebitInvoice && empty($existingIncome->siigo_invoice_id)) {
+                    $invoiceResult = $this->NiniIntegration_GenerateSiigoInvoice($existingIncome);
+                    $existingIncome->refresh();
+
+                    if (empty($existingIncome->siigo_invoice_id)) {
+                        return [
+                            'status' => 0,
+                            'message' => $invoiceResult['message'] ?? 'No se pudo generar la factura electrónica',
+                            'data' => [
+                                'income_id' => $existingIncome->id,
+                                'income_unique_id' => $existingIncome->unique_id,
+                                'client_id' => $existingIncome->client_id,
+                                'siigo_invoice_id' => $existingIncome->siigo_invoice_id,
+                                'siigo_invoice_url' => $existingIncome->siigo_invoice_url,
+                                'already_processed' => true,
+                            ],
+                        ];
+                    }
+
+                    $invoiceGenerated = true;
+                }
+
                 $response['status'] = 1;
-                $response['message'] = 'Transacción ya fue procesada anteriormente';
+                $response['message'] = $invoiceGenerated
+                    ? 'Factura electrónica generada para la transacción existente'
+                    : 'Transacción ya fue procesada anteriormente';
                 $response['data'] = [
                     'income_id' => $existingIncome->id,
                     'income_unique_id' => $existingIncome->unique_id,
@@ -95,9 +124,10 @@ trait nini_integration_trait
 
                 DB::commit();
 
-                // Invoice generation is independent of recording the paid recharge income.
+                // Invoice generation is independent of recording the paid income.
+                $invoiceResult = null;
                 if ($this->NiniIntegration_ShouldGenerateSiigoInvoice($data)) {
-                    $this->NiniIntegration_GenerateSiigoInvoice($incomeData['income']);
+                    $invoiceResult = $this->NiniIntegration_GenerateSiigoInvoice($incomeData['income']);
                 } else {
                     info('NiniIntegration: Siigo invoice skipped by company setting', [
                         'income_id' => $incomeData['income']->id,
@@ -105,8 +135,26 @@ trait nini_integration_trait
                     ]);
                 }
 
+                $incomeData['income']->refresh();
+                if ($manualDebitInvoice && empty($incomeData['income']->siigo_invoice_id)) {
+                    return [
+                        'status' => 0,
+                        'message' => $invoiceResult['message'] ?? 'No se pudo generar la factura electrónica',
+                        'data' => [
+                            'income_id' => $incomeData['income']->id,
+                            'income_unique_id' => $incomeData['income']->unique_id,
+                            'client_id' => $client->id,
+                            'siigo_invoice_id' => $incomeData['income']->siigo_invoice_id,
+                            'siigo_invoice_url' => $incomeData['income']->siigo_invoice_url,
+                            'already_processed' => false,
+                        ],
+                    ];
+                }
+
                 $response['status'] = 1;
-                $response['message'] = 'Recarga sincronizada exitosamente';
+                $response['message'] = $isWalletDebit
+                    ? 'Débito de billetera sincronizado exitosamente'
+                    : 'Recarga sincronizada exitosamente';
                 $response['data'] = [
                     'income_id' => $incomeData['income']->id,
                     'income_unique_id' => $incomeData['income']->unique_id,
@@ -175,6 +223,26 @@ trait nini_integration_trait
             return [
                 'status' => 0,
                 'message' => 'El campo generate_electronic_invoice debe ser booleano',
+                'data' => null,
+            ];
+        }
+
+        $walletTransactionType = $data['wallet_transaction_type'] ?? 'credit';
+        if (!in_array($walletTransactionType, ['credit', 'debit'], true)) {
+            return [
+                'status' => 0,
+                'message' => 'El tipo de transacción de billetera debe ser crédito o débito',
+                'data' => null,
+            ];
+        }
+
+        if (
+            $walletTransactionType === 'debit'
+            && !$this->NiniIntegration_ShouldGenerateSiigoInvoice($data)
+        ) {
+            return [
+                'status' => 0,
+                'message' => 'Los débitos solo se pueden sincronizar al solicitar la factura electrónica',
                 'data' => null,
             ];
         }
@@ -483,11 +551,19 @@ trait nini_integration_trait
         $response = ['status' => 0, 'message' => '', 'data' => null];
 
         try {
+            $isWalletDebit = ($data['wallet_transaction_type'] ?? 'credit') === 'debit';
             $totalAmount = floatval($data['total_amount']);
-            $rechargeAmount = floatval($data['recharge_amount'] ?? $totalAmount);
+            $transactionAmount = floatval($data['recharge_amount'] ?? $totalAmount);
             $paymentDate = $data['payment_date'] ?? Carbon::now()->format('Y-m-d');
             $paymentReference = $data['nini_transaction_reference'] ?? '';
-            $description = $data['description'] ?? 'Recarga billetera Nini P.O.S.';
+            $description = $data['description'] ?? (
+                $isWalletDebit
+                    ? 'Débito billetera Nini P.O.S.'
+                    : 'Recarga billetera Nini P.O.S.'
+            );
+            $incomeItemName = $isWalletDebit
+                ? 'Débito billetera Nini P.O.S.'
+                : 'Recarga Billetera Nini P.O.S.';
 
             $niniServiceId = config('services.nini_integration.service_id', 4);
             $niniServiceName = config('services.nini_integration.service_name', 'Software de Facturación P.O.S');
@@ -497,14 +573,14 @@ trait nini_integration_trait
             // Build license items for the income
             $licenseItems = [];
 
-            // Main recharge item
+            // Main wallet transaction item
             $licenseItems[] = [
                 'license_id' => $license->id,
-                'license_name' => 'Recarga Billetera Nini P.O.S.',
+                'license_name' => $incomeItemName,
                 'service_id' => $niniServiceId,
                 'service_name' => $niniServiceName,
                 'recurrence_months' => null,
-                'value' => $rechargeAmount,
+                'value' => $transactionAmount,
                 'comission' => 0,
                 'employee_id' => $employeeId,
                 'employee_name' => $employeeName,
@@ -512,7 +588,7 @@ trait nini_integration_trait
                 'tax_name' => null,
                 'tax_value' => 0,
                 'description' => $description,
-                'total' => $rechargeAmount,
+                'total' => $transactionAmount,
                 'hours' => 0,
             ];
 
@@ -559,13 +635,17 @@ trait nini_integration_trait
                 $incomeLicense->save();
             }
 
-            $billingSync = app(\App\Services\LicenseBillingCycleService::class)
-                ->syncPaidIncome($income->id);
-            if ($billingSync['status'] != 1) {
-                \Illuminate\Support\Facades\Log::error('Nini integration could not synchronize license billing dates.', [
-                    'income_id' => $income->id,
-                    'message' => $billingSync['message'],
-                ]);
+            $shouldSyncLicenseBilling = !$isWalletDebit
+                || ($data['wallet_transaction_category'] ?? null) === 'license_payment';
+            if ($shouldSyncLicenseBilling) {
+                $billingSync = app(\App\Services\LicenseBillingCycleService::class)
+                    ->syncPaidIncome($income->id);
+                if ($billingSync['status'] != 1) {
+                    \Illuminate\Support\Facades\Log::error('Nini integration could not synchronize license billing dates.', [
+                        'income_id' => $income->id,
+                        'message' => $billingSync['message'],
+                    ]);
+                }
             }
 
             info('NiniIntegration: Created income ID ' . $income->id . ' for client ' . $client->id . ' amount ' . $incomeTotal);

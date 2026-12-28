@@ -167,6 +167,7 @@ Route::prefix('admin')->group(function () {
             Route::post('get-new-clients-by-date-range', [dashboard_controller::class, 'get_new_clients_by_date_range']);
             Route::post('get-sales-by-month-range', [dashboard_controller::class, 'get_sales_by_month_range']);
             Route::post('get-incomes-by-client-date-range', [dashboard_controller::class, 'get_incomes_by_client_date_range']);
+            Route::post('get-incomes-by-license-tag-date-range', [dashboard_controller::class, 'get_incomes_by_license_tag_date_range']);
         });
         Route::prefix('servers')->group(function () {
             Route::get('', [servers_dashboard_controller::class, 'page']);
@@ -357,6 +358,13 @@ Route::prefix('admin')->group(function () {
             Route::post('/get-by-id', [licenses_controller::class, 'get_license_by_id']);
             Route::post('/delete', [licenses_controller::class, 'delete_license']);
             Route::post('/restore', [licenses_controller::class, 'restore_license']);
+            Route::prefix('tags')->group(function(){
+                Route::post('get-all', [licenses_controller::class, 'get_tags']);
+                Route::post('add', [licenses_controller::class, 'add_tag']);
+                Route::post('update', [licenses_controller::class, 'update_tag']);
+                Route::post('delete', [licenses_controller::class, 'delete_tag']);
+                Route::post('sync-license', [licenses_controller::class, 'sync_license_tags']);
+            });
             Route::prefix('documents')->group(function(){
                 Route::post('add', [licenses_controller::class, 'add_license_document']);
                 Route::post('get', [licenses_controller::class, 'get_license_documents']);

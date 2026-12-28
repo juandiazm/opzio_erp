@@ -284,10 +284,18 @@ trait licenses_trait
         $pagination,
         $search,
         $state = null,
-        $with_trashed = false
+        $with_trashed = false,
+        $tag_ids = [],
+        $include_untagged = false
     ){
         try{
-            $licenses = license::orderBy('client_id');
+            $licenses = license::with('tags')->orderBy('client_id');
+            $tag_ids = collect(is_array($tag_ids) ? $tag_ids : [])
+                ->filter(fn($tagId) => filter_var($tagId, FILTER_VALIDATE_INT) !== false && (int) $tagId > 0)
+                ->map(fn($tagId) => (int) $tagId)
+                ->unique()
+                ->values()
+                ->all();
             if($search != null && $search != ''){
                 //search by client name (client['name']'s license name'
                 $clients_ids = client::where(function($query) use ($search){
@@ -300,9 +308,22 @@ trait licenses_trait
                 $licenses = $licenses->withTrashed();
             }
             if($state != null && $state != '') $licenses = $licenses->where('active', $state);
+            if($tag_ids !== [] || $include_untagged){
+            $licenses = $licenses->where(function($query) use ($tag_ids, $include_untagged){
+                if($tag_ids !== []){
+                    $query->whereHas('tags', function($tagQuery) use ($tag_ids){
+                        $tagQuery->whereIn('license_tags.id', $tag_ids);
+                    });
+                }
+                if($include_untagged){
+                    if($tag_ids !== []) $query->orWhereDoesntHave('tags');
+                    else $query->whereDoesntHave('tags');
+                }
+            });
+            }
             if($search != null && $search != ''){
-                $licenses = $licenses->where(function($query) use ($search, $clients_ids){
-                    $query->where('name', 'like', '%'.$search.'%')
+            $licenses = $licenses->where(function($query) use ($search, $clients_ids){
+                $query->where('name', 'like', '%'.$search.'%')
                     ->orWhere('value', 'like', '%'.$search.'%')
                     ->orWhere('unique_id', 'like', '%'.$search.'%')
                     ->orWhereIn('client_id', $clients_ids)

@@ -1,0 +1,266 @@
+#nav-list{
+    #license-tag-filter-container{
+        margin: 0 5px;
+    }
+    .license-tag-filter-toggle{
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 180px;
+        padding: 8px 12px;
+        border: 1px solid #E1DDE6;
+        border-radius: 12px;
+        background: #FFFFFF;
+        color: $primary;
+        text-align: left;
+        .license-tag-filter-copy{
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .license-tag-filter-title{
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .license-tag-filter-summary{
+            max-width: 170px;
+            overflow: hidden;
+            color: $text-gray;
+            font-size: 11px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .license-tag-filter-chevron{
+            margin-left: auto;
+            font-size: 11px;
+        }
+    }
+    .license-tag-filter-menu{
+        width: 320px;
+        max-width: 90vw;
+        max-height: 65vh;
+        padding: 12px;
+        overflow-y: auto;
+        border: 1px solid #E9E5ED;
+        border-radius: 14px;
+        box-shadow: 0 12px 30px #2202451A;
+    }
+    .license-tag-filter-menu-header,
+    .license-tag-filter-menu-footer{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 10px;
+        color: $primary;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .license-tag-filter-menu-footer{
+        justify-content: flex-start;
+        margin-top: 6px;
+        padding: 10px 0 0;
+        border-top: 1px solid #EEEAF1;
+    }
+    .license-tag-filter-select-all,
+    .license-tag-filter-manage{
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: $primary;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .license-tag-filter-option{
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        padding: 8px 4px;
+        border-bottom: 1px solid #F2EFF4;
+        cursor: pointer;
+        .form-check-input{
+            flex: 0 0 auto;
+            margin: 0;
+        }
+    }
+    .license-tag-filter-unassigned{
+        color: $text-gray;
+        font-size: 12px;
+    }
+    .columns-tags{
+        min-width: 165px;
+    }
+}
+
+.license-tags-cell{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    min-width: 135px;
+}
+
+.license-tag-chip{
+    display: inline-flex;
+    align-items: center;
+    max-width: 150px;
+    padding: 4px 8px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.license-tag-tone-0{ background: #F1EAFE; border-color: #E1D4FA; color: #512A80; }
+.license-tag-tone-1{ background: #E7F5F0; border-color: #CDE9DE; color: #17684A; }
+.license-tag-tone-2{ background: #FFF2DF; border-color: #F7E0BA; color: #8C5310; }
+.license-tag-tone-3{ background: #E7F2FC; border-color: #CFE2F5; color: #245D91; }
+.license-tag-tone-4{ background: #FCE9EC; border-color: #F5D1D7; color: #9B3949; }
+
+.license-tag-more{
+    background: #F4F2F6;
+    border-color: #E5E1E9;
+    color: #5E5666;
+}
+
+.license-tag-empty,
+.license-tag-empty-state{
+    color: $text-gray;
+    font-size: 11px;
+}
+
+.license-tag-assignment-open{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    padding: 0;
+    border: 1px solid #DDD5E5;
+    border-radius: 50%;
+    background: #FFFFFF;
+    color: $primary;
+    cursor: pointer;
+    &:hover{
+        border-color: $primary;
+        background: #F7F2FB;
+    }
+}
+
+.license-tags-modal-content{
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 16px 45px #1605222B;
+    .modal-header{
+        border-bottom: 1px solid #EEEAF1;
+    }
+    .modal-title{
+        color: $primary;
+        font-size: 17px;
+        font-weight: 700;
+    }
+    .modal-footer{
+        border-top: 1px solid #EEEAF1;
+    }
+}
+
+.license-tag-assignment-license-name,
+.license-tag-manager-description{
+    margin: 4px 0 0;
+    color: $text-gray;
+    font-size: 12px;
+}
+
+.license-tag-assignment-options{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.license-tag-assignment-option{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #EEEAF1;
+    border-radius: 12px;
+    cursor: pointer;
+    .form-check-input{
+        flex: 0 0 auto;
+        margin: 0;
+    }
+}
+
+.license-tag-create-form{
+    margin-bottom: 14px;
+    .form-control{
+        min-width: 0;
+    }
+}
+
+.license-tag-manager-list{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 45vh;
+    overflow-y: auto;
+}
+
+.license-tag-manager-row{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38px 38px;
+    gap: 7px;
+    align-items: center;
+    .form-control{
+        min-width: 0;
+        border-radius: 10px;
+        font-size: 13px;
+    }
+    button{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border: 1px solid #E1DDE6;
+        border-radius: 10px;
+        background: #FFFFFF;
+        color: $primary;
+    }
+    .license-tag-management-delete{
+        color: #B42332;
+    }
+}
+
+@media screen and (max-width: 768px){
+    #nav-list{
+        #license-tag-filter-container{
+            display: flex;
+            justify-content: center;
+            margin: 8px 0;
+        }
+        .license-tag-filter-toggle{
+            width: 90%;
+        }
+        .columns-tags{
+            min-width: 130px;
+        }
+    }
+    .license-tags-cell{
+        min-width: 110px;
+    }
+    .license-tags-modal-content{
+        border-radius: 16px;
+    }
+    .license-tag-assignment-options{
+        grid-template-columns: 1fr;
+    }
+}

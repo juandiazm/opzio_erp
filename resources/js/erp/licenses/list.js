@@ -1,6 +1,7 @@
 import { licenseState } from './state.js';
 import { setUpdateRecordId } from '../layouts/record-url.js';
 import { renderEntityAvatar } from '../shared/list.js';
+import * as tags from './tags.js';
 
 export function DBshowPagination(){
     let paginationContainer = $('#db-pagination');
@@ -87,10 +88,13 @@ export function DBselectNextPage(){
 }
 
 export function getLicensesPage(){
+    const tagFilter = tags.getTagFilterData();
     let dataSend = {
         pagination: licenseState.dbPagination,
         search: $('#search-list-input').val(),
         state: $('#state-list-input').val(),
+        tag_ids: tagFilter.tag_ids,
+        include_untagged: tagFilter.include_untagged,
     };
     PostMethodFunction('/admin/licenses/get-page',dataSend,null, showLicensesPage,null);
 }
@@ -128,6 +132,7 @@ function showLicensesPage(response){
             appendContent += '<td class="columns-value text-end" title="'+value.value+'"><p>$'+value.value_string+'</p></td>';
             appendContent += '<td class="columns-validity text-center"><div class="erp-meta-stack"><span>Factura: '+(value.last_billing_date==null?'-':value.last_billing_date)+'</span><small>Pago: '+(value.last_payed_date==null?'-':value.last_payed_date)+' · '+(value.remaining_days==null?'-':value.remaining_days)+' días</small></div></td>';
             appendContent += '<td class="columns-state text-center"><span class="erp-status '+(value.active?'is-active':'is-inactive')+'"><span class="erp-status-label">'+(value.active?'Activa':'Inactiva')+'</span></span></td>';
+            appendContent += tags.renderLicenseTagsCell(value);
             appendContent += '<td class="columns-actions text-end action-cell">';
                 if(value.deleted_at==null){
                     appendContent += '<i class="fa-solid fa-pen-to-square list-update-btn"></i>';

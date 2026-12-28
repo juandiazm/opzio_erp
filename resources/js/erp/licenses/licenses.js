@@ -1,6 +1,7 @@
 import { licenseState } from './state.js';
 import { getClients, getEmployees, verificationInputChange } from './shared.js';
 import * as list from './list.js';
+import * as tags from './tags.js';
 import { addLicense } from './create.js';
 import * as update from './update.js';
 import { licenseTypeChange } from './details.js';
@@ -29,7 +30,8 @@ function changeTab(){
     if(licenseState.currentTab!='nav-update-tab') $('#nav-update-tab').addClass('d-none');
     if(licenseState.tabsView[licenseState.currentTab]==false && licenseState.currentTab == 'nav-list-tab'){
         $('#search-list-input').focus();
-        if(!loadLicenseFromUrl()) list.getLicensesPage();
+        if(!loadLicenseFromUrl()) tags.getLicenseTags(list.getLicensesPage);
+        else tags.getLicenseTags();
     }else if(licenseState.tabsView[licenseState.currentTab]==false && licenseState.currentTab == 'nav-create-tab'){
     }else if(licenseState.tabsView[licenseState.currentTab]==false && licenseState.currentTab == 'nav-traceability-tab'){
     }else if(licenseState.currentTab == 'nav-update-tab'){
@@ -66,6 +68,22 @@ $(document).on('change', '#state-list-input', function(){
     licenseState.dbPagination.page = 1;
     list.getLicensesPage();
 });
+$(document).on('change', '.license-tag-filter', function(){
+    tags.updateTagFilterFromInputs();
+    licenseState.dbPagination.page = 1;
+    list.getLicensesPage();
+});
+$(document).on('click', '#license-tag-filter-select-all', function(){
+    tags.selectAllTagFilters();
+    licenseState.dbPagination.page = 1;
+    list.getLicensesPage();
+});
+$(document).on('click', '#license-tag-manager-open', function(){ tags.openTagManager(); });
+$(document).on('click', '#license-tag-create', function(){ tags.createTag(list.getLicensesPage); });
+$(document).on('click', '.license-tag-management-update', function(){ tags.updateTag(this, list.getLicensesPage); });
+$(document).on('click', '.license-tag-management-delete', function(){ tags.deleteTag(this, list.getLicensesPage); });
+$(document).on('click', '.license-tag-assignment-open', function(){ tags.openLicenseTagAssignment($(this).attr('data-license-id')); });
+$(document).on('click', '#license-tag-assignment-save', function(){ tags.saveLicenseTagAssignment(list.getLicensesPage); });
 $(document).on('click', '.list-update-traceability', function(){
     let currentLicense = list.setCurrentLicenseFromRow(this);
     if(currentLicense != null){

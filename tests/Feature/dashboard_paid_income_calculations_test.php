@@ -54,7 +54,18 @@ class dashboard_paid_income_calculations_test extends TestCase
             $table->unsignedInteger('type');
             $table->softDeletes();
         });
-
+        Schema::create('license_tags', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 100);
+            $table->string('slug', 120)->unique();
+            $table->timestamps();
+        });
+        Schema::create('license_tag_license', function (Blueprint $table) {
+            $table->unsignedBigInteger('license_id');
+            $table->unsignedBigInteger('tag_id');
+            $table->timestamps();
+            $table->primary(['license_id', 'tag_id']);
+        });
         Schema::create('income_licenses', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('income_id');
@@ -134,5 +145,56 @@ class dashboard_paid_income_calculations_test extends TestCase
         $this->assertEquals(490, $sales['data']['incomes_by_month']->first());
         $this->assertEquals(900, $clients['data']['incomes_total']);
         $this->assertEquals([500, 400], $clients['data']['incomes_by_client']);
+    }
+
+    public function test_license_tag_distribution_preserves_the_paid_total_for_multi_tag_and_untagged_licenses(): void
+    {
+        $incomeId = DB::table('incomes')->where('client_name', 'Cliente Uno')->value('id');
+        $licenseIds = DB::table('income_licenses')
+            ->where('income_id', $incomeId)
+            ->orderBy('id')
+            ->pluck('license_id');
+        $niniTagId = DB::table('license_tags')->insertGetId([
+            'name' => 'Nini',
+            'slug' => 'nini',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $softwareTagId = DB::table('license_tags')->insertGetId([
+            'name' => 'Software',
+            'slug' => 'software',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('license_tag_license')->insert([
+            [
+                'license_id' => $licenseIds[0],
+                'tag_id' => $niniTagId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'license_id' => $licenseIds[0],
+                'tag_id' => $softwareTagId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $distribution = (new dashboard_controller())
+            ->Income_StatisticGetIncomesByLicenseTagDateRange('2026-01', '2026-01');
+        $segments = array_combine(
+            $distribution['data']['tag_labels'],
+            $distribution['data']['incomes_by_tag']
+        );
+        ksort($segments);
+
+        $this->assertSame(900, $distribution['data']['incomes_total']);
+        $this->assertSame(900, array_sum($distribution['data']['incomes_by_tag']));
+        $this->assertSame([
+            'Nini' => 245,
+            'Sin etiqueta' => 410,
+            'Software' => 245,
+        ], $segments);
     }
 }

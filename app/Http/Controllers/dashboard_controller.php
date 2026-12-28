@@ -11,6 +11,7 @@ use App\traits\licenses_trait;
 use App\Models\income_goal;
 use App\Models\income_goal_result;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
 
 class dashboard_controller extends Controller
 {
@@ -293,6 +294,25 @@ class dashboard_controller extends Controller
     {
         $IncomesByClient = $this->Income_StatisticGetIncomesByClientDateRange($request->date_from, $request->date_to);
         return $IncomesByClient;
+    }
+    public function get_incomes_by_license_tag_date_range(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'date_from' => ['required', 'date_format:Y-m'],
+            'date_to' => ['required', 'date_format:Y-m', 'after_or_equal:date_from'],
+        ], [
+            'date_from.required' => 'Selecciona el inicio del rango.',
+            'date_from.date_format' => 'El mes inicial no es válido.',
+            'date_to.required' => 'Selecciona el fin del rango.',
+            'date_to.date_format' => 'El mes final no es válido.',
+            'date_to.after_or_equal' => 'El mes inicial no puede ser posterior al mes final.',
+        ]);
+        if($validator->fails()){
+            return response()->json(['status' => 0, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $data = $validator->validated();
+        return $this->Income_StatisticGetIncomesByLicenseTagDateRange($data['date_from'], $data['date_to']);
     }
 
     private function get_income_goal_comparison_period($goal, Carbon $referenceDate)
