@@ -94,6 +94,11 @@
     }
 }
 
+#license-tag-assignment-modal,
+#license-tag-manager-modal{
+    z-index: 1090;
+}
+
 .license-tags-cell{
     display: flex;
     flex-wrap: wrap;

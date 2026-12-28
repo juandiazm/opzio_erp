@@ -150,6 +150,12 @@ function renderAssignmentOptions(selectedTagIds){
     $('#license-tag-assignment-options').html(content || '<p class="license-tag-empty-state">No hay etiquetas disponibles. Puedes crear una desde el filtro de etiquetas.</p>');
 }
 
+function showTagModal(selector){
+    const modal = $(selector);
+    if(modal.parent()[0] !== document.body) modal.appendTo('body');
+    modal.modal('show');
+}
+
 export function openLicenseTagAssignment(licenseId){
     const license = licenseState.licenses.find((item) => String(item.id) === String(licenseId));
     if(!license || license.deleted_at){
@@ -161,7 +167,7 @@ export function openLicenseTagAssignment(licenseId){
     $('#license-tag-assignment-license-name').text(license.name || 'Licencia sin nombre');
     renderAssignmentOptions((license.tags || []).map((tag) => tag.id));
     $('#license-tag-assignment-save').prop('disabled', false);
-    $('#license-tag-assignment-modal').modal('show');
+    showTagModal('#license-tag-assignment-modal');
 }
 
 export function saveLicenseTagAssignment(onSaved){
@@ -190,7 +196,7 @@ export function saveLicenseTagAssignment(onSaved){
 export function openTagManager(){
     $('#license-tag-filter-toggle').dropdown('hide');
     renderTagManagerList();
-    $('#license-tag-manager-modal').modal('show');
+    showTagModal('#license-tag-manager-modal');
 }
 
 export function createTag(onUpdated){
