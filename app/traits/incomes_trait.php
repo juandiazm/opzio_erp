@@ -2306,6 +2306,10 @@ trait incomes_trait
             $last_state = (int) $income->state;
             $state = (int) $state;
             $income->state = $state;
+            if ($last_state === 3 && $state !== 3) {
+                $income->payment_state = 0;
+                $income->payment_date = null;
+            }
             $income->save();
 
             if ($this->Income_UsesPurchaseOrderPdf($last_state) !== $this->Income_UsesPurchaseOrderPdf($state)) {
