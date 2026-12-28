@@ -39,13 +39,12 @@ export function showCurrentIncome(){
     updateClientReadiness(incomeState.currentIncome.client || null);
     incomeState.currentContainer.find('.input-quotation-totalize').prop('checked', incomeState.currentIncome.quotation_totalize !== false && incomeState.currentIncome.quotation_totalize !== 0 && incomeState.currentIncome.quotation_totalize !== '0');
     incomeState.currentContainer.find('.quotation-totalize-container').toggle(incomeState.currentIncome.state == 0);
-    const editableState = [0, 1, 2].includes(Number(incomeState.currentIncome.state));
-    const paymentPending = Number(incomeState.currentIncome.state) === 3 && Number(incomeState.currentIncome.payment_state) !== 1;
-    if(editableState || paymentPending){
-        incomeState.currentContainer.find('#update-income-button').css('display', 'block');
-    }else{
-        incomeState.currentContainer.find('#update-income-button').css('display', 'none');
-    }
+    const currentState = Number(incomeState.currentIncome.state);
+    const editableState = [0, 1, 2].includes(currentState);
+    incomeState.currentContainer.find('#update-income-button').css(
+        'display',
+        [0, 1, 2, 3].includes(currentState) ? 'block' : 'none'
+    );
     if(editableState){
         incomeState.currentContainer.find('.input-client').attr('disabled', false);
         incomeState.currentContainer.find('.input-timely-payment').attr('disabled', false);
@@ -80,15 +79,15 @@ export function updateIncome(){
     let state = incomeState.currentContainer.find('.state-input.selected').attr('value');
     let billName = incomeState.currentContainer.find('.input-bill-name').val();
     let billFinalValue = incomeState.currentContainer.find('.input-bill-final-value').val();
+    const isNewlyPaid = Number(state) === 3
+        && (Number(incomeState.currentIncome.state) !== 3 || Number(incomeState.currentIncome.payment_state) !== 1);
     if(clientId == null || clientId == ''){ incomeState.currentContainer.find('.input-client').addClass('is-invalid'); alertWarning('Debes seleccionar un cliente'); flag = false; }else incomeState.currentContainer.find('.input-client').removeClass('is-invalid');
     if(timelyPayment == null || timelyPayment == ''){ incomeState.currentContainer.find('.input-timely-payment').addClass('is-invalid'); alertWarning('Debes ingresar una fecha de pago'); flag = false; }else incomeState.currentContainer.find('.input-timely-payment').removeClass('is-invalid');
     if(cutoffDate == null || cutoffDate == ''){ incomeState.currentContainer.find('.input-cutoff-date').addClass('is-invalid'); alertWarning('Debes ingresar una fecha de corte'); flag = false; }else incomeState.currentContainer.find('.input-cutoff-date').removeClass('is-invalid');
     if(incomeState.currentLicencesList.length == 0){ alertWarning('Debes ingresar al menos una licencia'); flag = false; }
-    if(Number(state) === 3){ if(billName == '' || billName == null){ alertWarning('Debes ingresar el nombre de la factura'); flag = false; } if(billFinalValue == '' || billFinalValue == null){ alertWarning('Debes ingresar el valor de la factura'); flag = false; } }
+    if(isNewlyPaid){ if(billName == '' || billName == null){ alertWarning('Debes ingresar el nombre de la factura'); flag = false; } if(billFinalValue == '' || billFinalValue == null){ alertWarning('Debes ingresar el valor de la factura'); flag = false; } }
     if(flag){
         let dataSend = {id: incomeState.currentIncome.id, state: state, client_id: clientId, client_identification: incomeState.currentClient.identification, client_name: incomeState.currentClient.name+(incomeState.currentClient.last_name == null ? '' : ' '+incomeState.currentClient.last_name), timely_payment: timelyPayment, cutoff_date: cutoffDate, description: description, description_html: descriptionHtml, bill_name: billName, bill_final_value: billFinalValue, notify_client: false, quotation_totalize: state == '0' ? incomeState.currentContainer.find('.input-quotation-totalize').is(':checked') : true, licenses: incomeState.currentLicencesList};
-        const isNewlyPaid = Number(state) === 3
-            && (Number(incomeState.currentIncome.state) !== 3 || Number(incomeState.currentIncome.payment_state) !== 1);
         if(isNewlyPaid){
             Swal.fire({
                 title: '<span style="color:#484848 !important;">Confirmar pago</span>',

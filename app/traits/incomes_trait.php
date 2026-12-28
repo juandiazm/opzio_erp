@@ -462,14 +462,18 @@ trait incomes_trait
             $paymentRetry = $last_state === 3
                 && $state === 3
                 && (int) $income->payment_state !== 1;
-            if (($last_state === 3 || $last_state === 4) && !$paymentRetry) {
-                $Response['message'] = 'No se puede cambiar el estado de un ingreso anulado o eliminado';
+            if ($last_state === 4) {
+                $Response['message'] = 'No se puede cambiar el estado de un ingreso facturado';
                 $Response['status'] = 0;
                 return $Response;
             }
 
             $storedLicenses = income_license::where('income_id', $id)->get();
             $income->state = $state;
+            if ($last_state === 3 && $state !== 3) {
+                $income->payment_state = 0;
+                $income->payment_date = null;
+            }
             $income->client_id = $client_id;
             $income->client_identification = $client_identification;
             $income->client_name = $client_name;
