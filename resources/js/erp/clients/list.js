@@ -137,7 +137,7 @@ function showClientsPage(response, onLoaded, recordId){
             appendContent += '</td>';
             appendContent += '<td class="columns-actions text-center action-cell" data-label="Acciones">';
                 appendContent += '<i class="fa-solid fa-pen-to-square list-update-btn"></i>';
-                appendContent += '<a class="client-account-statement-link" href="/admin/clients/'+encodeURIComponent(value.id)+'/account-statement" target="_blank" rel="noopener noreferrer" title="Generar estado de cuenta" aria-label="Generar estado de cuenta"><i class="fa-solid fa-file-pdf"></i></a>';
+                appendContent += '<a class="client-account-statement-link" href="/admin/clients/'+encodeURIComponent(value.id)+'/account-statement?cacheBust='+Date.now()+'" target="_blank" rel="noopener noreferrer" title="Generar estado de cuenta" aria-label="Generar estado de cuenta"><i class="fa-solid fa-file-pdf"></i></a>';
             appendContent += '</td>';
         appendContent += '</tr>';
     });

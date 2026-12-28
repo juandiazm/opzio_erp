@@ -31,6 +31,8 @@ class clients_controller extends Controller
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="estado-de-cuenta-cliente-'.$client->id.'-'.$statement['statement_date'].'.pdf"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
         ]);
     }
 
