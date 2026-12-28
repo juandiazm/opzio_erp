@@ -12,6 +12,7 @@ class ClientAccountStatementService
     private const INCOME_COLUMNS = [
         'id',
         'client_id',
+        'state',
         'unique_id',
         'bill_name',
         'client_identification',
@@ -123,7 +124,7 @@ class ClientAccountStatementService
 
     private function outstandingBalance(income $income): float
     {
-        if ((int) $income->payment_state === 1) {
+        if ($this->isPaid($income)) {
             return 0.0;
         }
 
@@ -135,11 +136,15 @@ class ClientAccountStatementService
 
     private function invoiceTotal(income $income): float
     {
-        if ($income->bill_final_value !== null && $income->bill_final_value !== '') {
-            return (float) $income->bill_final_value;
-        }
-
         return (float) $income->total;
+    }
+
+    private function isPaid(income $income): bool
+    {
+        return in_array((int) $income->state, [3, 4], true)
+            && (int) $income->payment_state === 1
+            && is_numeric($income->bill_final_value)
+            && (float) $income->bill_final_value > 0;
     }
 
     private function isOverdue(income $income, Carbon $asOf): bool

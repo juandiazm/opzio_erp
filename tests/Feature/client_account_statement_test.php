@@ -79,6 +79,8 @@ class client_account_statement_test extends TestCase
             'client_id' => 1,
             'unique_id' => 'paid-001',
             'total' => 800,
+            'bill_final_value' => '800',
+            'state' => 3,
             'payment_state' => 1,
         ]);
         $this->createIncome([
@@ -170,6 +172,41 @@ class client_account_statement_test extends TestCase
         $this->assertNotFalse($pendingPosition);
         $this->assertLessThan($pendingPosition, $overduePosition);
         $this->assertStringContainsString('14 días', $html);
+    }
+
+    public function test_statement_requires_paid_state_and_uses_invoice_total_for_unpaid_incomes(): void
+    {
+        $this->createIncome([
+            'client_id' => 1,
+            'unique_id' => 'approved-with-paid-value-001',
+            'total' => 1200,
+            'bill_final_value' => '250',
+            'state' => 2,
+            'payment_state' => 0,
+        ]);
+        $this->createIncome([
+            'client_id' => 1,
+            'unique_id' => 'approved-with-paid-flag-001',
+            'total' => 600,
+            'bill_final_value' => '400',
+            'state' => 2,
+            'payment_state' => 1,
+            'payment_date' => '2026-03-10',
+        ]);
+
+        $client = new client();
+        $client->id = 1;
+        $client->setRelation('country', null);
+        $statement = (new ClientAccountStatementService())->buildStatement(
+            $client,
+            Carbon::parse('2026-03-15')
+        );
+        $incomes = collect($statement['pending_incomes'])->keyBy('unique_id');
+
+        $this->assertSame(2, $statement['invoice_count']);
+        $this->assertSame(1800.0, $statement['pending_total']);
+        $this->assertSame(1200.0, $incomes['approved-with-paid-value-001']['total_amount']);
+        $this->assertSame(600.0, $incomes['approved-with-paid-flag-001']['total_amount']);
     }
 
     private function createIncome(array $overrides): int
