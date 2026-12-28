@@ -1,10 +1,9 @@
 import { licenseState } from './state.js';
 import { escapeHtml } from '../notifications/shared.js';
-
-const tagToneCount = 5;
+import { getLicenseTagTone } from './tag-colors.js';
 
 function renderTagChip(tag){
-    const tone = Number(tag.id) % tagToneCount;
+    const tone = getLicenseTagTone(tag.id);
     return '<span class="license-tag-chip license-tag-tone-'+tone+'">'+escapeHtml(tag.name)+'</span>';
 }
 

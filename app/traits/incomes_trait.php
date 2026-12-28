@@ -2045,16 +2045,19 @@ trait incomes_trait
         });
         $labels = [];
         $amounts = [];
+        $tagIds = [];
         foreach($tagKeys as $key){
             if($roundedTagTotals[$key] <= 0) continue;
             $labels[] = $tagLabels[$key];
             $amounts[] = $roundedTagTotals[$key];
+            $tagIds[] = $key === 'untagged' ? null : (int) $key;
         }
 
         return [
             'status' => 1,
             'message' => '',
             'data' => [
+                'tag_ids' => $tagIds,
                 'tag_labels' => $labels,
                 'incomes_by_tag' => $amounts,
                 'incomes_total' => $incomesTotal,

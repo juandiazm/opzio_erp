@@ -18,15 +18,17 @@
             <div class="dashboard-first-goals">
                 @include('erp.dashboard.income-goals')
             </div>
-            <div class="dashboard-first-recurrence">
-                @include('erp.dashboard.incomes-by-recurrence')
-            </div>
         </div>
         <div class="dashboard-first-view-right">
             @include('erp.dashboard.income-outcome-graph')
-            @include('erp.dashboard.incomes-by-client')
-            @include('erp.dashboard.incomes-by-license-tag')
         </div>
+    </div>
+    <div class="dashboard-distributions-row">
+        @include('erp.dashboard.incomes-by-client')
+        @include('erp.dashboard.incomes-by-license-tag')
+    </div>
+    <div class="dashboard-recurrence-section">
+        @include('erp.dashboard.incomes-by-recurrence')
     </div>
     <div class="dashboard-columns">
         <div class="column-container">

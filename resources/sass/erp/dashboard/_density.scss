@@ -6,7 +6,7 @@
     .dashboard-first-view {
         display: grid;
         grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
-        align-items: stretch;
+        align-items: start;
         gap: var(--dashboard-gap);
         width: 100%;
         margin-bottom: var(--dashboard-gap);
@@ -38,39 +38,26 @@
         }
     }
 
-    .dashboard-first-recurrence {
+    .dashboard-recurrence-section {
         min-width: 0;
-
-        .dashboard-recurrence-row {
-            margin: 0;
-        }
-
-        .incomes-by-recurrence-segment {
-            padding: 12px;
-            border-radius: 12px;
-        }
+        width: 100%;
 
         .incomes-by-recurrence-grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
-        }
-
-        .recurrence-group-card {
-            padding: 9px;
+            gap: 12px;
         }
     }
 
     .dashboard-first-view-right {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: repeat(2, minmax(0, 1fr));
+        grid-template-rows: max-content;
         gap: var(--dashboard-gap);
         width: 100%;
-        align-self: stretch;
+        align-self: start;
         min-width: 0;
 
-        .dashboard-graph-row,
-        .dashboard-client-income-row {
+        .dashboard-graph-row {
             display: flex;
             align-items: stretch;
             width: 100%;
@@ -79,8 +66,7 @@
             margin: 0;
         }
 
-        .income-outcome-graph-segment,
-        .incomes-by-client-segment {
+        .income-outcome-graph-segment {
             height: auto;
             box-sizing: border-box;
             width: 100%;
@@ -92,8 +78,7 @@
             box-shadow: 0 2px 10px rgba(20, 16, 32, 0.08);
         }
 
-        .income-outcome-graph-segment canvas,
-        .incomes-by-client-segment canvas {
+        .income-outcome-graph-segment canvas {
             max-width: 100%;
         }
 
@@ -215,24 +200,6 @@
             }
         }
 
-        .incomes-by-client-segment {
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-
-            .incomes-by-client-content {
-                flex: 1 1 auto;
-                min-height: 0;
-            }
-
-            .incomes-by-client-content #incomes-by-client-graph {
-                width: 100% !important;
-                height: 250px !important;
-                max-height: 250px;
-                min-height: 220px;
-            }
-        }
-
         .segment-header {
             display: flex;
             align-items: center;
@@ -273,9 +240,88 @@
             }
         }
 
+    }
+
+    .dashboard-distributions-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: var(--dashboard-gap);
+        width: 100%;
+        margin-bottom: var(--dashboard-gap);
+
+        > .row-container {
+            display: flex;
+            align-items: stretch;
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+        }
+
+        .incomes-by-client-segment,
+        .incomes-by-license-tag-segment {
+            display: grid;
+            grid-template-rows: auto auto minmax(0, 1fr);
+            width: 100%;
+            min-width: 0;
+            min-height: 340px;
+            height: 100%;
+            box-sizing: border-box;
+            padding: 14px;
+            background: #FFFFFF;
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(20, 16, 32, 0.08);
+        }
+
+        .segment-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 34px;
+            margin: 0;
+
+            .segment-title {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                margin: 0;
+                color: $text-gray;
+                font-size: 14px;
+                font-weight: 600;
+                line-height: 1.3;
+
+                .tooltip-icon {
+                    flex: 0 0 auto;
+                    margin: 0;
+                    color: inherit;
+                    font-size: 13px;
+                }
+            }
+        }
+
+        .input-date-range-container {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 6px;
+
+            .segment-month {
+                width: 112px;
+                padding: 4px 6px;
+                border: 1px solid #D4D4C8;
+                border-radius: 8px;
+                color: $text-gray;
+                font-size: 10px;
+                text-align: center;
+            }
+        }
+
         .incomes-by-client-total-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 28px;
             margin: 6px 0;
-            text-align: center;
 
             .incomes-by-client-total {
                 margin: 0;
@@ -285,8 +331,21 @@
             }
         }
 
-        .incomes-by-client-content #incomes-by-client-graph {
-            height: 250px !important;
+        .incomes-by-client-content {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            min-width: 0;
+            min-height: 250px;
+
+            #incomes-by-client-graph,
+            #incomes-by-license-tag-graph {
+                display: block;
+                width: 100% !important;
+                height: 250px !important;
+                max-width: 100%;
+                max-height: 250px;
+            }
         }
     }
 
@@ -482,6 +541,13 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
+        .dashboard-distributions-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .dashboard-recurrence-section .incomes-by-recurrence-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 }
 
@@ -495,25 +561,18 @@
         }
 
         .dashboard-first-view-right {
-            grid-template-rows: auto auto;
+            grid-template-rows: auto;
             height: auto;
 
-            .dashboard-graph-row,
-            .dashboard-client-income-row {
+            .dashboard-graph-row {
                 display: block;
                 height: auto;
             }
 
-            .income-outcome-graph-segment,
-            .incomes-by-client-segment {
+            .income-outcome-graph-segment {
                 display: block;
                 height: auto;
                 flex: none;
-            }
-
-            .dashboard-client-income-row,
-            .incomes-by-client-segment {
-                height: auto;
             }
 
             .segment-header {
@@ -534,10 +593,6 @@
                 }
             }
 
-            .incomes-by-client-content #incomes-by-client-graph {
-                height: 210px !important;
-            }
-
             .income-outcome-graph-segment {
                 .segment-header {
                     align-items: flex-start;
@@ -553,13 +608,54 @@
                     }
                 }
 
+                .dashboard-distributions-row {
+                    grid-template-columns: minmax(0, 1fr);
+
+                    > .row-container {
+                        display: block;
+                    }
+
+                    .incomes-by-client-segment,
+                    .incomes-by-license-tag-segment {
+                        min-height: 0;
+                        height: auto;
+                        padding: 14px;
+                    }
+
+                    .segment-header {
+                        align-items: flex-start;
+                        flex-direction: column;
+                        gap: 8px;
+                    }
+
+                    .input-date-range-container {
+                        width: 100%;
+
+                        .segment-month {
+                            flex: 1 1 0;
+                            width: auto;
+                        }
+                    }
+
+                    .incomes-by-client-content {
+                        height: 230px;
+                        min-height: 230px;
+
+                        #incomes-by-client-graph,
+                        #incomes-by-license-tag-graph {
+                            height: 230px !important;
+                            max-height: 230px;
+                        }
+                    }
+                }
+
                 #income-outcome-graph {
                     height: 175px !important;
                 }
             }
         }
 
-        .dashboard-first-recurrence .incomes-by-recurrence-grid {
+        .dashboard-recurrence-section .incomes-by-recurrence-grid {
             grid-template-columns: minmax(0, 1fr);
         }
 

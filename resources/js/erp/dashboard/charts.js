@@ -1,14 +1,17 @@
 import { dashboardState } from './state.js';
+import { getLicenseTagChartColor } from '../licenses/tag-colors.js';
 
 const incomeDistributionColors = ['#220245', '#4A90E2', '#7CB5EC', '#00B4D8', '#90E0EF', '#CAF0F8', '#023E8A', '#0077B6', '#48CAE4', '#ADE8F4'];
 
-function createIncomeDistributionPieChart(canvasId, labels, values){
+function createIncomeDistributionPieChart(canvasId, labels, values, colors = null){
     const canvas = document.getElementById(canvasId);
     if(!canvas) return null;
-    const colors = labels.map((_, index) => incomeDistributionColors[index % incomeDistributionColors.length]);
+    const backgroundColors = Array.isArray(colors) && colors.length === labels.length
+        ? colors
+        : labels.map((_, index) => incomeDistributionColors[index % incomeDistributionColors.length]);
     return new Chart(canvas, {
         type: 'pie',
-        data: {labels, datasets: [{label: 'Ingresos', data: values, backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2}]},
+        data: {labels, datasets: [{label: 'Ingresos', data: values, backgroundColor: backgroundColors, borderColor: '#FFFFFF', borderWidth: 2}]},
         options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -133,7 +136,8 @@ function showIncomesByLicenseTagDateRange(response){
     dashboardState.incomesByLicenseTagGraph = createIncomeDistributionPieChart(
         'incomes-by-license-tag-graph',
         response.data.tag_labels,
-        response.data.incomes_by_tag
+        response.data.incomes_by_tag,
+        response.data.tag_ids.map(getLicenseTagChartColor)
     );
     $('.incomes-by-license-tag-segment .segment-title .loading-icon').remove();
 }

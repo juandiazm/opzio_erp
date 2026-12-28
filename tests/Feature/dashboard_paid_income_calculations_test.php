@@ -191,6 +191,7 @@ class dashboard_paid_income_calculations_test extends TestCase
 
         $this->assertSame(900, $distribution['data']['incomes_total']);
         $this->assertSame(900, array_sum($distribution['data']['incomes_by_tag']));
+        $this->assertSame([null, $niniTagId, $softwareTagId], $distribution['data']['tag_ids']);
         $this->assertSame([
             'Nini' => 245,
             'Sin etiqueta' => 410,
