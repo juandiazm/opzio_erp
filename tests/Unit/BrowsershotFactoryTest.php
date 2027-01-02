@@ -36,9 +36,12 @@ class BrowsershotFactoryTest extends TestCase
             $this->assertSame(storage_path('app/runtime/browsershot/config'), $this->propertyValue($browsershot, 'nodeEnvVars')['XDG_CONFIG_HOME']);
             $this->assertSame(storage_path('app/runtime/browsershot/cache'), $this->propertyValue($browsershot, 'nodeEnvVars')['XDG_CACHE_HOME']);
             $this->assertSame(storage_path('app/runtime/browsershot/data'), $this->propertyValue($browsershot, 'nodeEnvVars')['XDG_DATA_HOME']);
-            $this->assertSame(storage_path('app/runtime/browsershot/tmp'), $this->propertyValue($browsershot, 'nodeEnvVars')['TMPDIR']);
-            $this->assertSame(storage_path('app/runtime/browsershot/tmp'), $this->propertyValue($browsershot, 'nodeEnvVars')['TMP']);
-            $this->assertSame(storage_path('app/runtime/browsershot/tmp'), $this->propertyValue($browsershot, 'nodeEnvVars')['TEMP']);
+            $expectedNodeTempDirectory = PHP_OS_FAMILY === 'Windows'
+                ? storage_path('app/runtime/browsershot/tmp')
+                : sys_get_temp_dir();
+            $this->assertSame($expectedNodeTempDirectory, $this->propertyValue($browsershot, 'nodeEnvVars')['TMPDIR']);
+            $this->assertSame($expectedNodeTempDirectory, $this->propertyValue($browsershot, 'nodeEnvVars')['TMP']);
+            $this->assertSame($expectedNodeTempDirectory, $this->propertyValue($browsershot, 'nodeEnvVars')['TEMP']);
             $this->assertSame([], $this->propertyValue($browsershot, 'chromiumArguments'));
 
             $windowsEnvironment = $this->invokeProtected($browsershot, 'getWindowsEnv');

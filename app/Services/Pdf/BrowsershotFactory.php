@@ -42,14 +42,18 @@ class BrowsershotFactory
             throw new RuntimeException('Puppeteer cache directory is missing or unreadable: '.$puppeteerCacheDir);
         }
 
+        $nodeTempDirectory = PHP_OS_FAMILY === 'Windows'
+            ? $runtimeDir.'/tmp'
+            : sys_get_temp_dir();
+
         $runtimeEnvironment = [
             'HOME' => $runtimeDir.'/home',
             'XDG_CONFIG_HOME' => $runtimeDir.'/config',
             'XDG_CACHE_HOME' => $runtimeDir.'/cache',
             'XDG_DATA_HOME' => $runtimeDir.'/data',
-            'TMPDIR' => $runtimeDir.'/tmp',
-            'TMP' => $runtimeDir.'/tmp',
-            'TEMP' => $runtimeDir.'/tmp',
+            'TMPDIR' => $nodeTempDirectory,
+            'TMP' => $nodeTempDirectory,
+            'TEMP' => $nodeTempDirectory,
         ];
 
         if ($puppeteerCacheDir) {
